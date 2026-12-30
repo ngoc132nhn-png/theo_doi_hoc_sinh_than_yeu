@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hệ Thống Theo Dõi Tiến Độ Học Tập - Toán &amp; KHTN</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css?v=1798649062" />
+</head>
+<body>
+  <!-- Thanh điều hướng trên cùng -->
+  <header class="topbar no-print">
+    <div class="container topbar-inner">
+      <div class="brand" id="btn-brand-home" role="button" tabindex="0">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+            <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title" id="brand-title">Hệ Thống Theo Dõi Tiến Độ Học Tập</span>
+          <span class="brand-subtitle" id="brand-subtitle">Toán &amp; Khoa Học Tự Nhiên • Đánh giá định kỳ hàng tháng</span>
+        </div>
+      </div>
+
+      <nav class="topbar-actions">
+        <button type="button" class="nav-pill active" id="btn-switch-parent">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <span>Phụ huynh tra cứu</span>
+        </button>
+        <button type="button" class="nav-pill" id="btn-switch-tutor">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span id="label-switch-tutor">Dành cho Gia sư</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <!-- =====================================================================
+         CHẾ ĐỘ 1: CỔNG TRA CỨU DÀNH CHO PHỤ HUYNH
+         ===================================================================== -->
+    <section id="view-parent" class="view-section">
+      <!-- Khung nhập Mã học sinh -->
+      <div class="container" id="parent-lookup-wrapper">
+        <div class="lookup-hero-card" id="parent-lookup-card">
+          <div class="lookup-badge">CỔNG THÔNG TIN PHỤ HUYNH</div>
+          <h1 class="lookup-title">Tra cứu tiến độ &amp; đánh giá học tập của con</h1>
+          <p class="lookup-desc">
+            Nhập <strong>Mã học sinh</strong> do gia sư cung cấp để xem chi tiết lịch học trong tháng, học phí, tiến trình buổi học, thái độ học tập, biểu đồ điểm kiểm tra và các kiến thức cần bổ sung.
+          </p>
+
+          <form id="form-student-lookup" class="lookup-form" autocomplete="off">
+            <div class="lookup-input-group">
+              <svg class="input-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+              </svg>
+              <input
+                type="text"
+                id="input-student-code"
+                placeholder="Nhập mã học sinh (VD: TOAN9-KHOI)..."
+                aria-label="Mã học sinh"
+                required
+              />
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg" id="btn-lookup-submit">
+              Xem báo cáo học tập
+            </button>
+          </form>
+
+          <div id="lookup-error" class="alert alert-danger hidden" role="alert"></div>
+
+          <!-- Gợi ý mã mẫu để gia sư dùng thử (có thể tắt trong Cài đặt Gia sư) -->
+          <div id="demo-codes-box" class="demo-codes-box">
+            <span class="demo-label">Mã học sinh mẫu để xem thử:</span>
+            <div id="demo-code-chips" class="chip-list"></div>
+          </div>
+
+          <div class="lookup-features-grid">
+            <div class="feature-mini">
+              <div class="feature-mini-icon icon-blue">📅</div>
+              <div>
+                <strong>Lịch dạy &amp; Học phí rõ ràng</strong>
+                <p>Theo dõi ngày đã học, buổi học bù và quét mã QR nộp học phí trực tiếp.</p>
+              </div>
+            </div>
+            <div class="feature-mini">
+              <div class="feature-mini-icon icon-emerald">📈</div>
+              <div>
+                <strong>Sự tiến bộ qua từng tháng</strong>
+                <p>Đối chiếu xu hướng điểm kiểm tra và thái độ học tập giữa các tháng.</p>
+              </div>
+            </div>
+            <div class="feature-mini">
+              <div class="feature-mini-icon icon-amber">🎯</div>
+              <div>
+                <strong>Kiến thức cần bổ sung</strong>
+                <p>Chỉ rõ các dạng bài còn hổng hoặc lỗi sai tính toán kèm lộ trình khắc phục.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Khung Báo cáo chi tiết Học sinh (Hiển thị sau khi nhập đúng Mã học sinh) -->
+      <div class="container hidden" id="parent-report-container">
+        <div class="report-toolbar no-print">
+          <button type="button" class="btn btn-outline btn-sm" id="btn-back-lookup">
+            ← Tra cứu mã học sinh khác
+          </button>
+          <div class="report-toolbar-right">
+            <button type="button" class="btn btn-outline btn-sm" id="btn-copy-parent-link">
+              🔗 Sao chép link báo cáo
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-print-report">
+              🖨️ In / Lưu PDF phiếu tháng
+            </button>
+          </div>
+        </div>
+
+        <!-- Hồ sơ Học sinh & Bộ chọn Tháng -->
+        <div class="card student-banner-card" id="report-student-header"></div>
+
+        <div class="month-selector-bar">
+          <div class="month-selector-label">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            <span>Chọn kỳ đánh giá tháng:</span>
+          </div>
+          <div class="month-tabs" id="report-month-tabs"></div>
+        </div>
+
+        <!-- 4 Thẻ chỉ số tổng quan trong tháng -->
+        <div class="kpi-grid" id="report-kpi-grid"></div>
+
+        <!-- KHỐI LỊCH DẠY CHI TIẾT HÀNG THÁNG & HỌC PHÍ / MÃ QR NỘP TIỀN -->
+        <div class="card section-card" id="section-parent-calendar-tuition">
+          <div class="section-header">
+            <div>
+              <span class="section-eyebrow">LỊCH HỌC THỰC TẾ &amp; HỌC PHÍ THÁNG</span>
+              <h2 class="section-title" id="title-parent-calendar">Bảng lịch dạy chi tiết &amp; Thông tin đóng học phí</h2>
+            </div>
+            <div id="badge-parent-payment-status"></div>
+          </div>
+
+          <div class="calendar-tuition-layout">
+            <div class="calendar-panel-wrap">
+              <div class="calendar-legend-bar" id="parent-calendar-legend"></div>
+              <div class="world-calendar-wrap">
+                <div class="world-calendar-weekdays">
+                  <div>Thứ 2</div>
+                  <div>Thứ 3</div>
+                  <div>Thứ 4</div>
+                  <div>Thứ 5</div>
+                  <div>Thứ 6</div>
+                  <div class="wk-end">Thứ 7</div>
+                  <div class="wk-end">Chủ nhật</div>
+                </div>
+                <div id="parent-calendar-grid" class="world-calendar-grid"></div>
+              </div>
+            </div>
+
+            <div id="parent-tuition-card" class="tuition-qr-card"></div>
+          </div>
+        </div>
+
+        <!-- KHỐI 1: ĐÁNH GIÁ TỔNG HỢP THÁNG & HÀNH TRÌNH QUA CÁC THÁNG -->
+        <div class="card section-card">
+          <div class="section-header">
+            <div>
+              <span class="section-eyebrow">HỆ THỐNG ĐÁNH GIÁ ĐỊNH KỲ</span>
+              <h2 class="section-title" id="title-monthly-eval">Đánh giá tổng hợp tháng &amp; Nhận xét của Gia sư</h2>
+            </div>
+            <div id="badge-monthly-tier"></div>
+          </div>
+
+          <div class="monthly-eval-layout">
+            <div id="report-monthly-review" class="monthly-review-boxes"></div>
+            <div class="monthly-chart-panel">
+              <h3 class="panel-subtitle">Biểu đồ điểm đánh giá qua từng tháng (Thang 100)</h3>
+              <div id="chart-monthly-overview" class="svg-chart-box"></div>
+            </div>
+          </div>
+
+          <div class="monthly-table-wrap">
+            <h3 class="panel-subtitle">Bảng đối chiếu sự phát triển qua từng tháng</h3>
+            <div class="table-responsive" id="table-monthly-history"></div>
+          </div>
+        </div>
+
+        <!-- KHỐI 2: THÁI ĐỘ HỌC TẬP & SỰ TIẾN BỘ ĐIỂM KIỂM TRA -->
+        <div class="two-col-grid">
+          <div class="card section-card">
+            <div class="section-header">
+              <div>
+                <span class="section-eyebrow">NỀ NẾP &amp; TƯ DUY KHTN</span>
+                <h2 class="section-title">Thái độ học tập trong tháng</h2>
+              </div>
+            </div>
+            <div id="chart-attitude-radar" class="svg-chart-box radar-box"></div>
+            <div id="attitude-details"></div>
+          </div>
+
+          <div class="card section-card">
+            <div class="section-header">
+              <div>
+                <span class="section-eyebrow">ĐO LƯỜNG NĂNG LỰC</span>
+                <h2 class="section-title">Sự tiến bộ &amp; Kết quả kiểm tra</h2>
+              </div>
+            </div>
+            <div id="progress-deltas" class="progress-deltas-box"></div>
+            <h3 class="panel-subtitle">Xu hướng điểm các bài kiểm tra (Thang 10)</h3>
+            <div id="chart-test-trend" class="svg-chart-box"></div>
+            <div id="report-test-list" class="compact-list-wrap"></div>
+          </div>
+        </div>
+
+        <!-- KHỐI 3: KIẾN THỨC CẦN BỔ SUNG & KẾ HOẠCH KHẮC PHỤC -->
+        <div class="card section-card">
+          <div class="section-header">
+            <div>
+              <span class="section-eyebrow">PHÂN TÍCH LỖ HỔNG KIẾN THỨC</span>
+              <h2 class="section-title">Kiến thức cần bổ sung &amp; Lộ trình rèn luyện</h2>
+            </div>
+            <div id="gaps-summary-badges" class="chip-list"></div>
+          </div>
+          <p class="section-helper">
+            Hệ thống tự động tổng hợp từ lỗi sai thực tế trong các buổi học và các bài kiểm tra định kỳ để gia sư kèm cặp sát đúng phần con còn yếu.
+          </p>
+          <div id="report-knowledge-gaps" class="gaps-grid"></div>
+        </div>
+
+        <!-- KHỐI 4: TIẾN TRÌNH CHƯƠNG TRÌNH & NHẬT KÝ BUỔI DẠY -->
+        <div class="card section-card">
+          <div class="section-header">
+            <div>
+              <span class="section-eyebrow">TIẾN TRÌNH HỌC TẬP</span>
+              <h2 class="section-title">Tiến độ chuyên đề &amp; Nhật ký các buổi học trong tháng</h2>
+            </div>
+          </div>
+
+          <div class="curriculum-block">
+            <h3 class="panel-subtitle">Mức độ hoàn thành khung chuyên đề môn học</h3>
+            <div id="report-curriculum-list" class="curriculum-grid"></div>
+          </div>
+
+          <div class="sessions-block">
+            <h3 class="panel-subtitle" id="title-session-log">Nhật ký chi tiết từng buổi dạy</h3>
+            <div id="report-session-list" class="table-responsive"></div>
+          </div>
+        </div>
+
+        <footer class="report-footer">
+          <p id="report-footer-contact"></p>
+        </footer>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         CHẾ ĐỘ 2: TRANG QUẢN LÝ DÀNH CHO GIA SƯ
+         ===================================================================== -->
+    <section id="view-tutor" class="view-section hidden no-print">
+      <div class="container">
+        <div id="banner-change-default-pwd" class="alert alert-warning banner-flex hidden">
+          <div>
+            <strong>🔐 Bảo mật tài khoản Gia sư:</strong> Bạn đang sử dụng mật khẩu mặc định ban đầu (<code>123456</code>). Hãy đặt mật khẩu riêng của bạn để bảo vệ dữ liệu học sinh.
+          </div>
+          <button type="button" class="btn btn-warning btn-sm" id="btn-jump-set-pwd">
+            Đặt mật khẩu riêng ngay
+          </button>
+        </div>
+
+        <div class="tutor-header-card">
+          <div>
+            <span class="section-eyebrow">BẢNG ĐIỀU KHIỂN GIA SƯ</span>
+            <h1 class="tutor-main-title">Quản lý Học sinh, Lịch dạy &amp; Đánh giá Tháng</h1>
+          </div>
+          <div class="tutor-header-actions">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-sync-cloud-header" title="Đồng bộ dữ liệu mới nhất lên đường link Web cho Phụ huynh xem ngay">
+              ☁️ Đồng bộ lên Web
+            </button>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-open-pwd-tab">
+              🔑 Đổi mật khẩu
+            </button>
+            <button type="button" class="btn btn-emerald btn-sm" id="btn-export-parent-html" title="Xuất 1 file HTML chỉ có cổng tra cứu Phụ huynh để gửi Zalo hoặc đưa lên mạng">
+              📤 Xuất Web gửi Phụ huynh
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-tutor-logout">
+              Đăng xuất
+            </button>
+          </div>
+        </div>
+
+        <div class="kpi-grid tutor-kpi-grid" id="tutor-overview-stats"></div>
+
+        <div class="tutor-tabs" role="tablist">
+          <button type="button" class="tutor-tab-btn active" data-tab="students">
+            👨‍🎓 Học sinh &amp; Mã tra cứu
+          </button>
+          <button type="button" class="tutor-tab-btn" data-tab="calendar">
+            📅 Lịch dạy &amp; Học phí / QR
+          </button>
+          <button type="button" class="tutor-tab-btn" data-tab="sessions">
+            📝 Ghi nhận Buổi dạy
+          </button>
+          <button type="button" class="tutor-tab-btn" data-tab="tests">
+            📄 Điểm Kiểm tra
+          </button>
+          <button type="button" class="tutor-tab-btn" data-tab="evaluations">
+            🏆 Đánh giá Tháng &amp; Lỗ hổng KT
+          </button>
+          <button type="button" class="tutor-tab-btn" data-tab="settings">
+            ⚙️ Mật khẩu &amp; Dữ liệu
+          </button>
+        </div>
+
+        <!-- TAB 1: DANH SÁCH HỌC SINH & MÃ HỌC SINH -->
+        <div id="tutor-panel-students" class="tutor-panel">
+          <div class="card">
+            <div class="panel-toolbar">
+              <div class="search-box">
+                <input type="text" id="input-filter-students" placeholder="Tìm theo tên, mã học sinh, môn học..." />
+              </div>
+              <div class="toolbar-btns">
+                <button type="button" class="btn btn-outline" id="btn-print-all-slips">
+                  🖨️ In phiếu tất cả HS
+                </button>
+                <button type="button" class="btn btn-outline" id="btn-bulk-students">
+                  📋 Nhập nhanh danh sách Mã HS
+                </button>
+                <button type="button" class="btn btn-primary" id="btn-add-student">
+                  + Thêm học sinh &amp; Mã riêng
+                </button>
+              </div>
+            </div>
+
+            <div id="tutor-students-list" class="student-admin-grid"></div>
+          </div>
+        </div>
+
+        <!-- TAB 2: BẢNG LỊCH DẠY THÁNG (CÓ Ô TÍCH) & TÍNH HỌC PHÍ / MÃ QR -->
+        <div id="tutor-panel-calendar" class="tutor-panel hidden">
+          <div class="card">
+            <div class="cal-admin-topbar">
+              <div class="form-group mb-0" style="min-width:250px;flex:1">
+                <label for="cal-student-select">Chọn học sinh</label>
+                <select id="cal-student-select"></select>
+              </div>
+
+              <div class="form-group mb-0">
+                <label for="cal-month-picker">Tháng trên lịch thế giới</label>
+                <div class="cal-month-nav">
+                  <button type="button" class="btn btn-outline btn-sm" id="btn-cal-prev-month" title="Tháng trước">◀</button>
+                  <input type="month" id="cal-month-picker" />
+                  <button type="button" class="btn btn-outline btn-sm" id="btn-cal-next-month" title="Tháng sau">▶</button>
+                </div>
+              </div>
+
+              <div class="form-group mb-0">
+                <label for="cal-fee-input">Đơn giá 1 buổi của HS này (VNĐ)</label>
+                <div class="inline-add-row">
+                  <input type="number" id="cal-fee-input" min="0" step="10000" placeholder="250000" style="width:145px" />
+                  <button type="button" class="btn btn-outline btn-sm" id="btn-save-stu-fee">Lưu giá</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="calendar-tuition-layout mt-20">
+              <div class="calendar-panel-wrap">
+                <div class="flex-between" style="margin-bottom:10px">
+                  <h2 class="card-form-title mb-0" id="cal-grid-heading">Bảng lịch dạy tháng</h2>
+                  <span class="helper-tiny" style="margin:0">💡 Tích ô vuông để tính buổi đã dạy • Bấm nhãn để đổi <strong>Học bù</strong> hoặc <strong>Bận/Dời</strong></span>
+                </div>
+
+                <div class="calendar-legend-bar" id="tutor-calendar-legend"></div>
+
+                <div class="world-calendar-wrap">
+                  <div class="world-calendar-weekdays">
+                    <div>Thứ 2</div>
+                    <div>Thứ 3</div>
+                    <div>Thứ 4</div>
+                    <div>Thứ 5</div>
+                    <div>Thứ 6</div>
+                    <div class="wk-end">Thứ 7</div>
+                    <div class="wk-end">Chủ nhật</div>
+                  </div>
+                  <div id="tutor-calendar-grid" class="world-calendar-grid tutor-interactive-grid"></div>
+                </div>
+              </div>
+
+              <div class="cal-sidebar-stack">
+                <div class="tuition-qr-card" id="tutor-tuition-box">
+                  <div id="tutor-tuition-breakdown"></div>
+
+                  <div class="tuition-admin-controls">
+                    <label class="checkbox-row">
+                      <input type="checkbox" id="cal-paid-toggle" />
+                      <span>Đánh dấu <strong>Đã nhận đủ học phí tháng này</strong></span>
+                    </label>
+                    <div class="form-group mt-12 mb-0">
+                      <input type="text" id="cal-paid-note" placeholder="Ghi chú cho PH (VD: Hạn đóng mùng 05 đầu tháng...)" />
+                    </div>
+                    <div class="toolbar-btns mt-12">
+                      <button type="button" class="btn btn-primary btn-sm" id="btn-copy-tuition-zalo">
+                        💬 Copy báo học phí gửi Zalo
+                      </button>
+                      <button type="button" class="btn btn-outline btn-sm" id="btn-preview-tuition-parent">
+                        👁️ Xem như Phụ huynh
+                      </button>
+                      <button type="button" class="btn btn-emerald btn-sm" id="btn-print-from-calendar">
+                        🖨️ In phiếu &amp; VietQR
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="subcard" id="card-bank-qr-config">
+                  <span class="section-eyebrow">THÔNG TIN NHẬN HỌC PHÍ</span>
+                  <h3 class="card-form-title">Số tài khoản &amp; Mã QR của Gia sư</h3>
+                  <form id="form-bank-qr">
+                    <div class="form-group">
+                      <label for="bank-qr-mode">Cách hiển thị mã QR cho Phụ huynh</label>
+                      <select id="bank-qr-mode">
+                        <option value="auto">✨ Tự động tạo mã VietQR (tự điền đúng số tiền từng HS)</option>
+                        <option value="image">🖼️ Dùng ảnh mã QR riêng tải lên từ máy tính</option>
+                      </select>
+                    </div>
+
+                    <div class="form-row-2">
+                      <div class="form-group">
+                        <label for="bank-code-select">Ngân hàng</label>
+                        <select id="bank-code-select"></select>
+                      </div>
+                      <div class="form-group">
+                        <label for="bank-account-no">Số tài khoản *</label>
+                        <input type="text" id="bank-account-no" placeholder="VD: 090123456789" />
+                      </div>
+                    </div>
+
+                    <div class="form-group">
+                      <label for="bank-account-name">Tên chủ tài khoản</label>
+                      <input type="text" id="bank-account-name" placeholder="VD: NGUYEN VAN MINH" />
+                    </div>
+
+                    <div class="form-group" id="box-upload-custom-qr">
+                      <label>Tải ảnh mã QR có sẵn từ máy (tuỳ chọn — dùng cả khi ngoại tuyến)</label>
+                      <div class="toolbar-btns">
+                        <label class="btn btn-outline btn-sm file-btn-label">
+                          📷 Chọn ảnh QR (.png / .jpg)
+                          <input type="file" id="input-upload-qr" accept="image/*" hidden />
+                        </label>
+                        <button type="button" class="btn btn-danger-outline btn-xs hidden" id="btn-remove-custom-qr">
+                          Xóa ảnh QR đã tải
+                        </button>
+                      </div>
+                    </div>
+
+                    <div id="tutor-qr-preview-box" class="qr-preview-mini"></div>
+
+                    <button type="submit" class="btn btn-emerald btn-sm" style="width:100%;margin-top:10px">
+                      💾 Lưu Số tài khoản &amp; Mã QR
+                    </button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: GHI NHẬN BUỔI DẠY -->
+        <div id="tutor-panel-sessions" class="tutor-panel hidden">
+          <div class="admin-split-grid">
+            <div class="card">
+              <h2 class="card-form-title" id="session-form-heading">Ghi nhận buổi dạy mới</h2>
+              <form id="form-add-session">
+                <input type="hidden" id="session-edit-id" value="" />
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="session-student-select">Học sinh *</label>
+                    <select id="session-student-select" required></select>
+                  </div>
+                  <div class="form-group">
+                    <label for="session-date">Ngày dạy *</label>
+                    <input type="date" id="session-date" required />
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="session-topic">Chuyên đề / Nội dung bài học *</label>
+                  <input type="text" id="session-topic" placeholder="VD: Hệ phương trình bậc nhất & giải toán bằng cách lập hệ..." required />
+                </div>
+
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="session-attendance">Chuyên cần</label>
+                    <select id="session-attendance">
+                      <option value="present">✅ Có mặt đúng giờ</option>
+                      <option value="late">⏰ Đi muộn</option>
+                      <option value="excused">📩 Nghỉ có phép</option>
+                      <option value="absent">❌ Nghỉ không phép</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="session-homework">Hoàn thành BTVN buổi trước</label>
+                    <select id="session-homework">
+                      <option value="100">🌟 Đầy đủ (100%)</option>
+                      <option value="70">👍 Khá đầy đủ (~70%)</option>
+                      <option value="40">⚠️ Mới làm một phần (~40%)</option>
+                      <option value="0">❗ Chưa làm BTVN (0%)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="sliders-box">
+                  <div class="slider-item">
+                    <div class="slider-label">
+                      <span>Mức độ hiểu bài trên lớp</span>
+                      <strong id="val-session-understanding">8.0 / 10</strong>
+                    </div>
+                    <input type="range" id="session-understanding" min="1" max="10" step="0.5" value="8" />
+                  </div>
+                  <div class="slider-item">
+                    <div class="slider-label">
+                      <span>Độ tập trung &amp; chủ động</span>
+                      <strong id="val-session-focus">8.0 / 10</strong>
+                    </div>
+                    <input type="range" id="session-focus" min="1" max="10" step="0.5" value="8" />
+                  </div>
+                  <div class="slider-item">
+                    <div class="slider-label">
+                      <span>Tính cẩn thận tính toán &amp; trình bày</span>
+                      <strong id="val-session-carefulness">8.0 / 10</strong>
+                    </div>
+                    <input type="range" id="session-carefulness" min="1" max="10" step="0.5" value="8" />
+                  </div>
+                  <div class="slider-item">
+                    <div class="slider-label">
+                      <span>Tư duy vận dụng công thức</span>
+                      <strong id="val-session-thinking">8.0 / 10</strong>
+                    </div>
+                    <input type="range" id="session-thinking" min="1" max="10" step="0.5" value="8" />
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label>Kiến thức còn hổng / Lỗi sai phát hiện trong buổi (chọn nhanh hoặc tự nhập)</label>
+                  <div id="session-gap-presets" class="preset-chips"></div>
+                  <div class="inline-add-row">
+                    <input type="text" id="session-custom-gap" placeholder="Nhập mảng kiến thức cần bổ sung khác..." />
+                    <button type="button" class="btn btn-outline btn-sm" id="btn-add-session-gap">+ Gắn thẻ</button>
+                  </div>
+                  <div id="session-selected-gaps" class="selected-tags-box"></div>
+                </div>
+
+                <div class="form-group">
+                  <label for="session-note">Nhận xét chi tiết buổi học</label>
+                  <textarea id="session-note" rows="2" placeholder="Ghi nhận thái độ, phần con làm tốt và dặn dò BTVN..."></textarea>
+                </div>
+
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary" id="btn-submit-session">Lưu nhật ký buổi dạy</button>
+                  <button type="button" class="btn btn-ghost hidden" id="btn-cancel-session-edit">Hủy sửa</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="list-header-bar">
+                <h3 class="card-form-title">Lịch sử buổi dạy của học sinh</h3>
+                <input type="month" id="session-month-filter" aria-label="Lọc theo tháng" />
+              </div>
+              <div id="tutor-sessions-list" class="admin-history-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: NHẬP ĐIỂM KIỂM TRA -->
+        <div id="tutor-panel-tests" class="tutor-panel hidden">
+          <div class="admin-split-grid">
+            <div class="card">
+              <h2 class="card-form-title" id="test-form-heading">Nhập điểm bài kiểm tra</h2>
+              <form id="form-add-test">
+                <input type="hidden" id="test-edit-id" value="" />
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="test-student-select">Học sinh *</label>
+                    <select id="test-student-select" required></select>
+                  </div>
+                  <div class="form-group">
+                    <label for="test-date">Ngày kiểm tra *</label>
+                    <input type="date" id="test-date" required />
+                  </div>
+                </div>
+
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="test-type">Loại bài kiểm tra</label>
+                    <select id="test-type">
+                      <option value="Kiểm tra 15 phút" data-weight="1">Kiểm tra ngắn / 15 phút (Hệ số 1)</option>
+                      <option value="Kiểm tra chuyên đề" data-weight="1.5" selected>Kiểm tra kết thúc chuyên đề (Hệ số 1.5)</option>
+                      <option value="Kiểm tra Giữa kỳ" data-weight="2">Kiểm tra 1 tiết / Giữa kỳ (Hệ số 2)</option>
+                      <option value="Thi Học kỳ / Thi thử" data-weight="2">Thi Học kỳ / Đề thi thử (Hệ số 2)</option>
+                    </select>
+                  </div>
+                  <div class="form-row-2">
+                    <div class="form-group">
+                      <label for="test-score">Điểm đạt *</label>
+                      <input type="number" id="test-score" min="0" max="100" step="0.1" placeholder="8.5" required />
+                    </div>
+                    <div class="form-group">
+                      <label for="test-max">Thang điểm</label>
+                      <input type="number" id="test-max" min="1" max="100" step="1" value="10" required />
+                    </div>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="test-title">Tên đề / Nội dung kiểm tra *</label>
+                  <input type="text" id="test-title" placeholder="VD: Đề kiểm tra chuyên đề Căn bậc hai & Hệ thức lượng..." required />
+                </div>
+
+                <div class="form-group">
+                  <label>Chuyên đề bị mất điểm / Cần bổ sung qua bài kiểm tra này</label>
+                  <div id="test-gap-presets" class="preset-chips"></div>
+                  <div class="inline-add-row">
+                    <input type="text" id="test-custom-gap" placeholder="Nhập dạng bài học sinh làm sai..." />
+                    <button type="button" class="btn btn-outline btn-sm" id="btn-add-test-gap">+ Gắn thẻ</button>
+                  </div>
+                  <div id="test-selected-gaps" class="selected-tags-box"></div>
+                </div>
+
+                <div class="form-group">
+                  <label for="test-comment">Nhận xét bài làm</label>
+                  <textarea id="test-comment" rows="2" placeholder="Đánh giá kỹ năng làm bài, phân bổ thời gian và nguyên nhân mất điểm..."></textarea>
+                </div>
+
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary" id="btn-submit-test">Lưu điểm kiểm tra</button>
+                  <button type="button" class="btn btn-ghost hidden" id="btn-cancel-test-edit">Hủy sửa</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card">
+              <h3 class="card-form-title">Danh sách điểm kiểm tra đã nhập</h3>
+              <div id="tutor-tests-list" class="admin-history-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 5: HỆ THỐNG ĐÁNH GIÁ THÁNG & QUẢN LÝ KIẾN THỨC CẦN BỔ SUNG -->
+        <div id="tutor-panel-evaluations" class="tutor-panel hidden">
+          <div class="card">
+            <div class="eval-selector-bar">
+              <div class="form-group mb-0">
+                <label for="eval-student-select">Chọn học sinh đánh giá</label>
+                <select id="eval-student-select"></select>
+              </div>
+              <div class="form-group mb-0">
+                <label for="eval-month-select">Kỳ đánh giá tháng</label>
+                <input type="month" id="eval-month-select" />
+              </div>
+              <div class="eval-selector-actions">
+                <button type="button" class="btn btn-outline" id="btn-preview-student-eval">
+                  👁️ Xem giao diện Phụ huynh
+                </button>
+                <button type="button" class="btn btn-emerald" id="btn-print-from-eval">
+                  🖨️ In phiếu đánh giá &amp; QR
+                </button>
+              </div>
+            </div>
+
+            <div id="eval-auto-scorecard" class="eval-scorecard-box"></div>
+
+            <div class="admin-split-grid mt-20">
+              <div class="subcard">
+                <h3 class="card-form-title">🎯 Quản lý Kiến thức cần bổ sung trong tháng</h3>
+                <p class="helper-small">
+                  Tự động tổng hợp từ các buổi dạy &amp; bài kiểm tra trong tháng. Bạn có thể cập nhật trạng thái khắc phục hoặc thêm mục mới.
+                </p>
+                <div id="eval-gaps-manager" class="eval-gaps-list"></div>
+
+                <div class="add-custom-gap-box">
+                  <h4>+ Bổ sung mảng kiến thức khác</h4>
+                  <div class="form-group">
+                    <input type="text" id="eval-new-gap-topic" placeholder="Tên chuyên đề / kỹ năng cần bổ sung..." />
+                  </div>
+                  <div class="form-group">
+                    <input type="text" id="eval-new-gap-plan" placeholder="Giải pháp / bài tập khắc phục..." />
+                  </div>
+                  <button type="button" class="btn btn-outline btn-sm" id="btn-eval-add-custom-gap">
+                    + Thêm vào danh sách tháng này
+                  </button>
+                </div>
+              </div>
+
+              <div class="subcard">
+                <div class="flex-between">
+                  <h3 class="card-form-title">✍️ Nhận xét &amp; Định hướng tháng</h3>
+                  <button type="button" class="btn btn-outline btn-sm" id="btn-fill-auto-review">
+                    ✨ Tạo lại gợi ý tự động từ số liệu
+                  </button>
+                </div>
+                <p class="helper-small">
+                  Hệ thống tự động phân tích chuyên cần, BTVN, độ cẩn thận và xu hướng điểm để gợi ý bản nháp. Bạn có thể chỉnh sửa lại theo ý muốn.
+                </p>
+
+                <form id="form-save-evaluation">
+                  <div class="form-group">
+                    <label for="eval-highlights">🌟 Điểm sáng &amp; Sự tiến bộ nổi bật trong tháng</label>
+                    <textarea id="eval-highlights" rows="3" required></textarea>
+                  </div>
+                  <div class="form-group">
+                    <label for="eval-concerns">⚠️ Vấn đề cần lưu ý &amp; Lỗi sai cần khắc phục</label>
+                    <textarea id="eval-concerns" rows="3" required></textarea>
+                  </div>
+                  <div class="form-group">
+                    <label for="eval-next-plan">🚀 Mục tiêu &amp; Kế hoạch bồi dưỡng tháng tới</label>
+                    <textarea id="eval-next-plan" rows="3" required></textarea>
+                  </div>
+
+                  <label class="checkbox-row">
+                    <input type="checkbox" id="eval-approved" checked />
+                    <span>Chốt &amp; gắn nhãn <strong>"Đã duyệt đánh giá tháng"</strong> trên cổng Phụ huynh</span>
+                  </label>
+
+                  <div class="form-actions mt-12">
+                    <button type="submit" class="btn btn-primary">💾 Lưu đánh giá tháng</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 6: MẬT KHẨU RIÊNG, CÀI ĐẶT & SAO LƯU / CHIA SẺ -->
+        <div id="tutor-panel-settings" class="tutor-panel hidden">
+          <div class="admin-split-grid">
+            <div class="card" id="card-password-settings">
+              <span class="section-eyebrow">BẢO MẬT GIA SƯ</span>
+              <h2 class="card-form-title">Đặt / Đổi mật khẩu riêng trên Web</h2>
+              <p class="helper-small">
+                Mật khẩu này bảo vệ khu vực Quản lý của Gia sư, ngăn phụ huynh hoặc học sinh tự ý chỉnh sửa điểm số và nhận xét.
+              </p>
+
+              <form id="form-change-password" autocomplete="off">
+                <div class="form-group">
+                  <label for="pwd-current">Mật khẩu hiện tại *</label>
+                  <input type="password" id="pwd-current" placeholder="Nhập mật khẩu đang dùng (mặc định: 123456)" required />
+                </div>
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="pwd-new">Mật khẩu riêng mới * (tối thiểu 4 ký tự)</label>
+                    <input type="password" id="pwd-new" placeholder="Nhập mật khẩu mới..." required />
+                  </div>
+                  <div class="form-group">
+                    <label for="pwd-confirm">Nhập lại mật khẩu mới *</label>
+                    <input type="password" id="pwd-confirm" placeholder="Xác nhận mật khẩu mới..." required />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="pwd-hint">Gợi ý nhớ mật khẩu cho riêng bạn (không bắt buộc)</label>
+                  <input type="text" id="pwd-hint" placeholder="VD: Ngày sinh + 2 số cuối SĐT (hiển thị khi quên)" />
+                </div>
+                <div id="pwd-change-msg" class="alert hidden"></div>
+                <button type="submit" class="btn btn-primary">🔐 Cập nhật mật khẩu riêng</button>
+              </form>
+
+              <hr class="divider" />
+
+              <h3 class="card-form-title">Thông tin hiển thị Lớp gia sư</h3>
+              <form id="form-tutor-profile">
+                <div class="form-group">
+                  <label for="meta-center-title">Tiêu đề trên thanh đầu trang</label>
+                  <input type="text" id="meta-center-title" placeholder="VD: Lớp Toán & KHTN Thầy Minh" />
+                </div>
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="meta-tutor-name">Tên Gia sư hiển thị cuối báo cáo</label>
+                    <input type="text" id="meta-tutor-name" placeholder="VD: Gia sư Nguyễn Văn Minh" />
+                  </div>
+                  <div class="form-group">
+                    <label for="meta-tutor-phone">SĐT / Zalo liên hệ của Gia sư</label>
+                    <input type="text" id="meta-tutor-phone" placeholder="VD: 0901 234 567" />
+                  </div>
+                </div>
+                <label class="checkbox-row">
+                  <input type="checkbox" id="meta-show-demo" />
+                  <span>Hiển thị chip "Mã học sinh mẫu xem thử" ở màn hình tra cứu (nên <strong>tắt</strong> khi gửi thật cho phụ huynh để bảo mật mã giữa các bé)</span>
+                </label>
+                <div class="form-actions mt-12">
+                  <button type="submit" class="btn btn-outline">Lưu thông tin hiển thị</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card">
+              <span class="section-eyebrow">CHIA SẺ &amp; DỮ LIỆU</span>
+              <h2 class="card-form-title">Đồng bộ Online, Gửi Phụ huynh &amp; Sao lưu</h2>
+
+              <div class="share-highlight-box" style="background:linear-gradient(135deg,#eff6ff,#eef2ff);border-color:#93c5fd">
+                <h3 style="color:#1e3a8a">☁️ Đồng bộ Trực tiếp lên Link Web GitHub (F5 là cập nhật)</h3>
+                <p style="color:#1e40af">
+                  Dán <strong>GitHub Token (<code>ghp_...</code>)</strong> một lần duy nhất trên trình duyệt máy này để mỗi khi bạn sửa điểm, tích lịch dạy hay học phí, hệ thống tự động đẩy dữ liệu mã hóa lên Web cho phụ huynh bấm <strong>F5</strong> xem ngay trên điện thoại. <em>(Mã này chỉ lưu riêng trên máy bạn, không bao giờ gửi cho phụ huynh).</em>
+                </p>
+                <div class="form-group mb-0">
+                  <div class="inline-add-row">
+                    <input type="password" id="input-gh-pat" placeholder="Dán mã ghp_... vào đây (chỉ cần nhập 1 lần)" />
+                    <button type="button" class="btn btn-primary btn-sm" id="btn-save-gh-pat">Lưu &amp; Đồng bộ</button>
+                  </div>
+                </div>
+                <label class="checkbox-row">
+                  <input type="checkbox" id="chk-gh-autosync" checked />
+                  <span>Tự động đồng bộ lên Web sau mỗi lần bấm Lưu (chờ 2 giây để gom thay đổi)</span>
+                </label>
+                <div id="gh-sync-status-text" class="helper-tiny" style="margin-top:6px"></div>
+              </div>
+
+              <div class="share-highlight-box">
+                <h3>📤 Xuất bản Web Tra cứu chỉ dành cho Phụ huynh (.html)</h3>
+                <p>
+                  Tạo ra <strong>1 file Web duy nhất</strong> chứa dữ liệu báo cáo, bảng lịch học &amp; mã QR học phí mới nhất của học sinh nhưng <strong>đã khóa hoàn toàn phần Quản lý &amp; mật khẩu Gia sư</strong>. Bạn có thể gửi file này qua Zalo hoặc đưa lên Netlify Drop miễn phí!
+                </p>
+                <button type="button" class="btn btn-emerald" id="btn-export-readonly-html">
+                  📤 Tải file Web Tra cứu cho Phụ huynh (.html)
+                </button>
+              </div>
+
+              <div class="backup-box">
+                <h3>💾 Sao lưu &amp; Khôi phục dữ liệu gốc (.json)</h3>
+                <p class="helper-small">
+                  Dữ liệu đang được lưu tự động trên trình duyệt máy bạn. Hãy tải file sao lưu định kỳ để cất giữ an toàn hoặc chuyển sang máy tính khác.
+                </p>
+                <div class="toolbar-btns">
+                  <button type="button" class="btn btn-outline" id="btn-export-json">
+                    ⬇️ Tải file sao lưu (.json)
+                  </button>
+                  <label class="btn btn-outline file-btn-label">
+                    ⬆️ Khôi phục từ file (.json)
+                    <input type="file" id="input-import-json" accept=".json,application/json" hidden />
+                  </label>
+                </div>
+              </div>
+
+              <hr class="divider" />
+
+              <div class="danger-zone-box">
+                <h3>🧹 Làm mới danh sách để nhập học sinh thật của bạn</h3>
+                <p class="helper-small">
+                  Khi đã xem xong 3 học sinh mẫu (Khôi, Bảo Anh, Nam), bạn có thể xóa dữ liệu mẫu để bắt đầu nhập danh sách mã học sinh riêng của mình, hoặc khôi phục lại dữ liệu mẫu bất cứ lúc nào.
+                </p>
+                <div class="toolbar-btns">
+                  <button type="button" class="btn btn-danger-outline btn-sm" id="btn-clear-all-data">
+                    🗑️ Xóa dữ liệu mẫu để nhập mới từ đầu
+                  </button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-sample">
+                    🔄 Khôi phục 3 học sinh mẫu
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL 1: ĐĂNG NHẬP KHU VỰC GIA SƯ -->
+  <div id="modal-tutor-login" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3>🔐 Đăng nhập Quản lý Gia sư</h3>
+        <button type="button" class="modal-close" data-close-modal="modal-tutor-login">&times;</button>
+      </div>
+      <form id="form-tutor-login">
+        <div id="login-default-notice" class="alert alert-info">
+          Mật khẩu khởi tạo ban đầu là <strong><code>123456</code></strong>. Sau khi đăng nhập, bạn có thể đổi sang <strong>mật khẩu riêng</strong> ngay trong mục Bảo mật.
+        </div>
+        <div class="form-group">
+          <label for="input-tutor-password">Mật khẩu Gia sư</label>
+          <div class="pwd-input-wrap">
+            <input type="password" id="input-tutor-password" placeholder="Nhập mật khẩu..." required />
+            <button type="button" class="btn-pwd-eye" id="btn-toggle-pwd-vis" title="Hiện/ẩn mật khẩu">👁️</button>
+          </div>
+        </div>
+        <div id="login-password-hint" class="helper-small hidden"></div>
+        <div id="login-error" class="alert alert-danger hidden"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-tutor-login">Đóng</button>
+          <button type="submit" class="btn btn-primary">Đăng nhập</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: THÊM / SỬA HỌC SINH & MÃ HỌC SINH RIÊNG -->
+  <div id="modal-student-form" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3 id="modal-student-title">Thêm học sinh &amp; Mã học sinh riêng</h3>
+        <button type="button" class="modal-close" data-close-modal="modal-student-form">&times;</button>
+      </div>
+      <form id="form-student">
+        <input type="hidden" id="stu-edit-id" value="" />
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="stu-code">Mã học sinh riêng (Phụ huynh dùng để tra cứu) *</label>
+            <div class="inline-add-row">
+              <input type="text" id="stu-code" placeholder="VD: TOAN9-MINH hoặc HS8392" required />
+              <button type="button" class="btn btn-outline btn-sm" id="btn-random-code" title="Gợi ý mã ngẫu nhiên">🎲 Gợi ý mã</button>
+            </div>
+            <span class="helper-tiny">Bạn hoàn toàn tự đặt mã theo quy ước riêng của mình (không phân biệt chữ hoa/thường khi tra cứu).</span>
+          </div>
+          <div class="form-group">
+            <label for="stu-name">Họ và tên học sinh *</label>
+            <input type="text" id="stu-name" placeholder="VD: Nguyễn Minh Khôi" required />
+          </div>
+        </div>
+
+        <div class="form-row-3">
+          <div class="form-group">
+            <label for="stu-grade">Khối / Lớp *</label>
+            <input type="text" id="stu-grade" placeholder="VD: Lớp 9" required />
+          </div>
+          <div class="form-group">
+            <label for="stu-subject">Môn học *</label>
+            <select id="stu-subject">
+              <option value="Toán">Toán</option>
+              <option value="Vật Lý">Vật Lý</option>
+              <option value="Hóa Học">Hóa Học</option>
+              <option value="KHTN">Khoa học tự nhiên (KHTN)</option>
+              <option value="Toán - Lý">Tổ hợp Toán - Lý</option>
+              <option value="Toán - Hóa">Tổ hợp Toán - Hóa</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="stu-parent">Tên Phụ huynh (tuỳ chọn)</label>
+            <input type="text" id="stu-parent" placeholder="VD: Chị Lan" />
+          </div>
+        </div>
+
+        <div class="form-row-3">
+          <div class="form-group">
+            <label for="stu-fee">Học phí 1 buổi (VNĐ) *</label>
+            <input type="number" id="stu-fee" min="0" step="10000" value="250000" placeholder="VD: 250000" required />
+          </div>
+          <div class="form-group">
+            <label for="stu-schedule">Lịch học cố định</label>
+            <input type="text" id="stu-schedule" placeholder="VD: Thứ 3 & Thứ 6 (19:00 - 20:30)" />
+          </div>
+          <div class="form-group">
+            <label for="stu-goal">Mục tiêu học tập trọng tâm</label>
+            <input type="text" id="stu-goal" placeholder="VD: Đạt 8.5+ thi vào lớp 10 môn Toán" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div class="flex-between">
+            <label>Khung chuyên đề &amp; Tiến độ chương trình học (% hoàn thành)</label>
+            <button type="button" class="btn btn-outline btn-xs" id="btn-add-curriculum-row">+ Thêm chuyên đề</button>
+          </div>
+          <div id="stu-curriculum-rows" class="curriculum-editor-list"></div>
+        </div>
+
+        <div id="stu-form-error" class="alert alert-danger hidden"></div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-student-form">Hủy</button>
+          <button type="submit" class="btn btn-primary">Lưu thông tin học sinh</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 3: NHẬP NHANH DANH SÁCH MÃ HỌC SINH HÀNG LOẠT -->
+  <div id="modal-bulk-import" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3>📋 Nhập nhanh danh sách Mã học sinh của bạn</h3>
+        <button type="button" class="modal-close" data-close-modal="modal-bulk-import">&times;</button>
+      </div>
+      <form id="form-bulk-import">
+        <p class="helper-small">
+          Dán danh sách học sinh mỗi em <strong>1 dòng</strong> theo định dạng:
+          <code>Mã học sinh | Họ tên | Lớp | Môn học | Mục tiêu (tuỳ chọn)</code> (có thể ngăn cách bằng dấu <code>|</code>, dấu <code>-</code> hoặc dấu phẩy <code>,</code>). Nếu mã đã tồn tại, hệ thống sẽ cập nhật thông tin cho mã đó.
+        </p>
+        <div class="form-group">
+          <textarea
+            id="bulk-students-text"
+            rows="7"
+            placeholder="TOAN8-AN | Phạm Gia An | Lớp 8 | Toán | Lấy gốc Hình học & Đại số 8&#10;LY12-MINH | Vũ Đức Minh | Lớp 12 | Vật Lý | Ôn thi Tốt nghiệp THPT mục tiêu 8.5+&#10;HOA9-LINH | Đỗ Khánh Linh | Lớp 9 | Hóa Học | Ôn thi chuyên Hóa"
+            required
+          ></textarea>
+        </div>
+        <div id="bulk-import-msg" class="alert hidden"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-bulk-import">Đóng</button>
+          <button type="submit" class="btn btn-primary">Nạp danh sách học sinh</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 4: XEM TRƯỚC & IN PHIẾU ĐÁNH GIÁ HỌC TẬP + HỌC PHÍ VIETQR (CHUẨN A4) -->
+  <div id="modal-print-slip" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-print-xl">
+      <div class="print-modal-toolbar no-print">
+        <div class="print-toolbar-top">
+          <div>
+            <h3 class="mb-0">🖨️ Xem trước Phiếu Đánh Giá &amp; Báo Học Phí (Chuẩn A4)</h3>
+            <span class="helper-tiny" style="margin:2px 0 0">Bấm "In ngay / Lưu PDF" để in ra giấy A4 hoặc chọn "Save as PDF" để gửi file qua Zalo cho phụ huynh.</span>
+          </div>
+          <div class="toolbar-btns">
+            <button type="button" class="btn btn-primary" id="btn-execute-print">
+              🖨️ In ngay / Lưu PDF
+            </button>
+            <button type="button" class="btn btn-ghost" id="btn-close-print-modal">Đóng</button>
+          </div>
+        </div>
+
+        <div class="print-toolbar-filters">
+          <div class="form-group mb-0" id="wrap-print-scope">
+            <label for="print-scope-select">Chế độ in</label>
+            <select id="print-scope-select">
+              <option value="single">📄 In 1 học sinh đang chọn</option>
+              <option value="all">📚 In hàng loạt tất cả học sinh (mỗi em 1 phiếu A4)</option>
+            </select>
+          </div>
+
+          <div class="form-group mb-0" id="wrap-print-student">
+            <label for="print-student-select">Học sinh</label>
+            <select id="print-student-select"></select>
+          </div>
+
+          <div class="form-group mb-0">
+            <label for="print-month-input">Kỳ tháng đánh giá</label>
+            <input type="month" id="print-month-input" />
+          </div>
+
+          <label class="checkbox-row" style="margin-top:20px">
+            <input type="checkbox" id="print-include-sessions" checked />
+            <span>Kèm bảng nhật ký chi tiết buổi học</span>
+          </label>
+        </div>
+
+        <div id="print-missing-qr-alert" class="alert alert-warning banner-flex hidden" style="margin:10px 0 0">
+          <span>⚠️ Bạn chưa nhập Số tài khoản ngân hàng nên ô <strong>VietQR</strong> trên phiếu đang để trống.</span>
+          <button type="button" class="btn btn-warning btn-xs" id="btn-jump-bank-from-print">
+            ⚙️ Nhập STK tạo VietQR ngay
+          </button>
+        </div>
+      </div>
+
+      <div id="print-slip-sheets" class="print-slip-sheets"></div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container no-print"></div>
+
+  <script src="js/css-snapshot.js?v=1798649062"></script>
+  <script src="js/data.js?v=1798649062"></script>
+  <script src="js/evaluator.js?v=1798649062"></script>
+  <script src="js/charts.js?v=1798649062"></script>
+  <script src="js/app.js?v=1798649062"></script>
+</body>
+</html>

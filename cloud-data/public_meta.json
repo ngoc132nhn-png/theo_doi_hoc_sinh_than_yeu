@@ -1,0 +1,24 @@
+{
+    "centerTitle":  "Hệ Thống Theo Dõi Tiến Độ Học Tập KHTN",
+    "tutorName":  "Thầy/Cô Gia sư KHTN",
+    "tutorPhone":  "",
+    "showDemoCodesOnLanding":  true,
+    "demoChips":  [
+                      {
+                          "subject":  "Toán",
+                          "code":  "TOAN9-KHOI",
+                          "name":  "Nguyễn Minh Khôi"
+                      },
+                      {
+                          "subject":  "Vật Lý",
+                          "code":  "LY11-BAOANH",
+                          "name":  "Trần Ngọc Bảo Anh"
+                      },
+                      {
+                          "subject":  "Hóa Học",
+                          "code":  "HOA10-NAM",
+                          "name":  "Lê Hoàng Nam"
+                      }
+                  ],
+    "updatedAt":  "2026-12-23T20:35:00+07:00"
+}
