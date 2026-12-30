@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=1798649653" />
+  <link rel="stylesheet" href="css/styles.css?v=1798655613" />
 </head>
 <body>
   <!-- Thanh điều hướng trên cùng -->
@@ -51,6 +51,10 @@
       <!-- Khung nhập Mã học sinh -->
       <div class="container" id="parent-lookup-wrapper">
         <div class="lookup-hero-card" id="parent-lookup-card">
+          <div id="classroom-context-banner" class="classroom-context-banner hidden">
+            <span id="classroom-context-text"></span>
+            <button type="button" class="btn-link-inline" id="btn-exit-classroom">Về trang chung</button>
+          </div>
           <div class="lookup-badge">CỔNG THÔNG TIN PHỤ HUYNH</div>
           <h1 class="lookup-title">Tra cứu tiến độ &amp; đánh giá học tập của con</h1>
           <p class="lookup-desc">
@@ -76,6 +80,7 @@
           </form>
 
           <div id="lookup-error" class="alert alert-danger hidden" role="alert"></div>
+          <div id="lookup-disambiguation-box" class="disambiguation-box hidden"></div>
 
           <!-- Gợi ý mã mẫu để gia sư dùng thử (có thể tắt trong Cài đặt Gia sư) -->
           <div id="demo-codes-box" class="demo-codes-box">
@@ -105,6 +110,28 @@
                 <p>Chỉ rõ các dạng bài còn hổng hoặc lỗi sai tính toán kèm lộ trình khắc phục.</p>
               </div>
             </div>
+          </div>
+        </div>
+
+        <!-- THẺ MỜI GIA SƯ DÙNG MIỄN PHÍ TRÊN NỀN TẢNG CÔNG KHAI -->
+        <div id="public-platform-tutor-cta" class="public-platform-cta-card no-print">
+          <div class="platform-cta-left">
+            <span class="section-eyebrow" style="margin:0;color:#1d4ed8">🌐 NỀN TẢNG CÔNG KHAI MIỄN PHÍ CHO MỌI GIA SƯ</span>
+            <h2>Bạn là Gia sư? Tạo không gian quản lý lớp học riêng chỉ trong 10 giây!</h2>
+            <p>Mỗi gia sư có <strong>tài khoản, link phòng học, hồ sơ uy tín, mã VietQR và kho dữ liệu học sinh tách biệt 100%</strong> — không bao giờ lẫn hay ảnh hưởng đến dữ liệu của nhau.</p>
+            <div class="platform-cta-perks">
+              <span>🔒 Dữ liệu tách biệt &amp; mã hóa riêng</span>
+              <span>🔗 Link phòng học ?lop=... gửi phụ huynh</span>
+              <span>🖨️ In phiếu đánh giá &amp; học phí VietQR A4</span>
+            </div>
+          </div>
+          <div class="platform-cta-actions">
+            <button type="button" class="btn btn-primary btn-lg" id="btn-hero-open-register">
+              ✨ Tạo tài khoản Gia sư miễn phí
+            </button>
+            <button type="button" class="btn btn-outline" id="btn-hero-open-login">
+              🔐 Đăng nhập Gia sư
+            </button>
           </div>
         </div>
 
@@ -298,6 +325,22 @@
             </button>
             <button type="button" class="btn btn-ghost btn-sm" id="btn-tutor-logout">
               Đăng xuất
+            </button>
+          </div>
+        </div>
+
+        <div id="tutor-classroom-link-bar" class="classroom-share-bar">
+          <div class="classroom-share-info">
+            <span class="classroom-slug-badge" id="badge-active-tutor-slug">Tài khoản: —</span>
+            <span class="classroom-share-label">Link phòng học riêng gửi Phụ huynh:</span>
+            <code id="text-classroom-share-url" class="classroom-share-url">—</code>
+          </div>
+          <div class="toolbar-btns">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-copy-classroom-url">
+              📋 Sao chép Link Lớp
+            </button>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-open-classroom-preview">
+              👁️ Xem trang Lớp của tôi
             </button>
           </div>
         </div>
@@ -968,19 +1011,18 @@
               <h2 class="card-form-title">Đồng bộ Online, Gửi Phụ huynh &amp; Sao lưu</h2>
 
               <div class="share-highlight-box" style="background:linear-gradient(135deg,#eff6ff,#eef2ff);border-color:#93c5fd">
-                <h3 style="color:#1e3a8a">☁️ Đồng bộ Trực tiếp lên Link Web GitHub (F5 là cập nhật)</h3>
+                <h3 style="color:#1e3a8a">☁️ Đám mây Đa Người Dùng (Tự động lưu &amp; F5 cập nhật)</h3>
                 <p style="color:#1e40af">
-                  Dán <strong>GitHub Token (<code>ghp_...</code>)</strong> một lần duy nhất trên trình duyệt máy này để mỗi khi bạn sửa điểm, tích lịch dạy hay học phí, hệ thống tự động đẩy dữ liệu mã hóa lên Web cho phụ huynh bấm <strong>F5</strong> xem ngay trên điện thoại. <em>(Mã này chỉ lưu riêng trên máy bạn, không bao giờ gửi cho phụ huynh).</em>
+                  Dữ liệu của tài khoản <strong id="settings-account-slug">—</strong> được tách biệt hoàn toàn trên đám mây. Mỗi khi bạn sửa điểm, lịch dạy, học phí hoặc Hồ sơ Gia sư, hệ thống tự động đồng bộ để phụ huynh mở link lớp bấm <strong>F5</strong> là thấy ngay trên mọi điện thoại.
                 </p>
-                <div class="form-group mb-0">
-                  <div class="inline-add-row">
-                    <input type="password" id="input-gh-pat" placeholder="Dán mã ghp_... vào đây (chỉ cần nhập 1 lần)" />
-                    <button type="button" class="btn btn-primary btn-sm" id="btn-save-gh-pat">Lưu &amp; Đồng bộ</button>
-                  </div>
+                <div class="toolbar-btns" style="margin-bottom:10px">
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-manual-cloud-sync">☁️ Đồng bộ ngay</button>
+                  <button type="button" class="btn btn-outline btn-sm" id="btn-settings-copy-link">📋 Sao chép Link Lớp</button>
+                  <button type="button" class="btn btn-outline btn-sm hidden" id="btn-import-legacy-local">📥 Nhập dữ liệu cũ trên máy này</button>
                 </div>
                 <label class="checkbox-row">
                   <input type="checkbox" id="chk-gh-autosync" checked />
-                  <span>Tự động đồng bộ lên Web sau mỗi lần bấm Lưu (chờ 2 giây để gom thay đổi)</span>
+                  <span>Tự động đồng bộ lên đám mây sau mỗi lần bấm Lưu (chờ 2 giây để gom thay đổi)</span>
                 </label>
                 <div id="gh-sync-status-text" class="helper-tiny" style="margin-top:6px"></div>
               </div>
@@ -1034,21 +1076,31 @@
     </section>
   </main>
 
-  <!-- MODAL 1: ĐĂNG NHẬP KHU VỰC GIA SƯ -->
+  <!-- MODAL 1: ĐĂNG NHẬP / ĐĂNG KÝ TÀI KHOẢN GIA SƯ -->
   <div id="modal-tutor-login" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true">
-    <div class="modal-card modal-sm">
+    <div class="modal-card modal-auth">
       <div class="modal-header">
-        <h3>🔐 Đăng nhập Quản lý Gia sư</h3>
+        <h3 id="modal-auth-title">🔐 Tài khoản Quản lý Gia sư</h3>
         <button type="button" class="modal-close" data-close-modal="modal-tutor-login">&times;</button>
       </div>
+
+      <div class="auth-mode-tabs" role="tablist">
+        <button type="button" class="auth-mode-tab active" id="tab-auth-login">🔐 Đăng nhập</button>
+        <button type="button" class="auth-mode-tab" id="tab-auth-register">✨ Đăng ký Gia sư mới</button>
+      </div>
+
       <form id="form-tutor-login">
         <div id="login-default-notice" class="alert alert-info">
-          Mật khẩu khởi tạo ban đầu là <strong><code>123456</code></strong>. Sau khi đăng nhập, bạn có thể đổi sang <strong>mật khẩu riêng</strong> ngay trong mục Bảo mật.
+          Mỗi gia sư có một <strong>Mã lớp / Tên đăng nhập</strong> riêng. Nếu bạn chưa có tài khoản, bấm tab <strong>"Đăng ký Gia sư mới"</strong> ở trên để tạo miễn phí trong 10 giây.
         </div>
         <div class="form-group">
-          <label for="input-tutor-password">Mật khẩu Gia sư</label>
+          <label for="input-login-slug">Tên đăng nhập / Mã lớp Gia sư *</label>
+          <input type="text" id="input-login-slug" placeholder="VD: ngoc132 hoặc thay-minh-toan" autocomplete="username" required />
+        </div>
+        <div class="form-group">
+          <label for="input-tutor-password">Mật khẩu Gia sư *</label>
           <div class="pwd-input-wrap">
-            <input type="password" id="input-tutor-password" placeholder="Nhập mật khẩu..." required />
+            <input type="password" id="input-tutor-password" placeholder="Nhập mật khẩu..." autocomplete="current-password" required />
             <button type="button" class="btn-pwd-eye" id="btn-toggle-pwd-vis" title="Hiện/ẩn mật khẩu">👁️</button>
           </div>
         </div>
@@ -1056,7 +1108,46 @@
         <div id="login-error" class="alert alert-danger hidden"></div>
         <div class="modal-footer">
           <button type="button" class="btn btn-ghost" data-close-modal="modal-tutor-login">Đóng</button>
-          <button type="submit" class="btn btn-primary">Đăng nhập</button>
+          <button type="submit" class="btn btn-primary" id="btn-submit-login">Đăng nhập Quản lý</button>
+        </div>
+      </form>
+
+      <form id="form-tutor-register" class="hidden" autocomplete="off">
+        <div class="form-group">
+          <label for="input-reg-slug">Mã lớp / Tên đăng nhập (viết liền không dấu) *</label>
+          <input type="text" id="input-reg-slug" placeholder="VD: thay-minh-toan" required />
+          <span class="helper-tiny" id="reg-slug-preview">Link lớp của bạn: .../?lop=ten-cua-ban</span>
+        </div>
+        <div class="form-group">
+          <label for="input-reg-name">Họ tên / Danh xưng Gia sư *</label>
+          <input type="text" id="input-reg-name" placeholder="VD: Thầy Nguyễn Văn Minh" required />
+        </div>
+        <div class="form-group">
+          <label for="input-reg-center">Tên Lớp hiển thị trên Web</label>
+          <input type="text" id="input-reg-center" placeholder="VD: Lớp Toán & KHTN Thầy Minh" />
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="input-reg-password">Mật khẩu * (tối thiểu 4 ký tự)</label>
+            <input type="password" id="input-reg-password" placeholder="Đặt mật khẩu riêng..." required />
+          </div>
+          <div class="form-group">
+            <label for="input-reg-confirm">Nhập lại mật khẩu *</label>
+            <input type="password" id="input-reg-confirm" placeholder="Xác nhận mật khẩu..." required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="input-reg-hint">Gợi ý nhớ mật khẩu (không bắt buộc)</label>
+          <input type="text" id="input-reg-hint" placeholder="VD: 4 số cuối SĐT + năm sinh" />
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="chk-reg-sample" checked />
+          <span>Tạo sẵn 3 học sinh mẫu để xem thử biểu đồ &amp; phiếu in A4 (xóa được ngay trong 1 chạm)</span>
+        </label>
+        <div id="register-error" class="alert alert-danger hidden" style="margin-top:10px"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-tutor-login">Đóng</button>
+          <button type="submit" class="btn btn-primary" id="btn-submit-register">🚀 Tạo tài khoản Gia sư miễn phí</button>
         </div>
       </form>
     </div>
@@ -1226,10 +1317,10 @@
 
   <div id="toast-container" class="toast-container no-print"></div>
 
-  <script src="js/css-snapshot.js?v=1798649653"></script>
-  <script src="js/data.js?v=1798649653"></script>
-  <script src="js/evaluator.js?v=1798649653"></script>
-  <script src="js/charts.js?v=1798649653"></script>
-  <script src="js/app.js?v=1798649653"></script>
+  <script src="js/css-snapshot.js?v=1798655613"></script>
+  <script src="js/data.js?v=1798655613"></script>
+  <script src="js/evaluator.js?v=1798655613"></script>
+  <script src="js/charts.js?v=1798655613"></script>
+  <script src="js/app.js?v=1798655613"></script>
 </body>
 </html>

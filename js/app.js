@@ -11,14 +11,21 @@
   const IS_READONLY_PARENT = Boolean(global.__EDUTRACK_READONLY_PARENT__);
   const TUTOR_SESSION_KEY = 'edutrack_khtn_tutor_unlocked';
 
-  let store = Data.loadStore();
+  const initialActiveSlug =
+    !IS_READONLY_PARENT && typeof Data.getActiveTutorSlug === 'function' ? Data.getActiveTutorSlug() : '';
+  let store = Data.loadStore(initialActiveSlug || undefined);
   let publicMetaOverride = null;
   let autoSyncTimer = null;
   let isCloudSyncing = false;
 
   const state = {
     mode: 'parent',
-    tutorUnlocked: !IS_READONLY_PARENT && sessionStorage.getItem(TUTOR_SESSION_KEY) === '1',
+    classroomSlug: '',
+    activeTutorSlug: initialActiveSlug,
+    tutorUnlocked:
+      !IS_READONLY_PARENT &&
+      sessionStorage.getItem(TUTOR_SESSION_KEY) === '1' &&
+      Boolean(initialActiveSlug || !(typeof Data.isSupabaseConfigured === 'function' && Data.isSupabaseConfigured())),
     tutorTab: 'students',
     activeStudentId: null,
     activeMonthKey: null,
@@ -26,6 +33,26 @@
     testDraftGaps: [],
     evalDraftGaps: {}
   };
+
+  function getBasePageUrl() {
+    return window.location.href.split('?')[0].split('#')[0];
+  }
+
+  function getClassroomShareUrl(slug) {
+    const clean = typeof Data.normalizeTutorSlug === 'function' ? Data.normalizeTutorSlug(slug) : String(slug || '').trim().toLowerCase();
+    const base = getBasePageUrl();
+    return clean ? base + '?lop=' + encodeURIComponent(clean) : base;
+  }
+
+  function copyTextToClipboard(text, okMsg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        showToast(okMsg || ('Đã sao chép: ' + text));
+      });
+    } else {
+      window.prompt('Sao chép đường dẫn:', text);
+    }
+  }
 
   function $(id) {
     return document.getElementById(id);
@@ -339,11 +366,18 @@
   }
 
   function jumpToTutorBioPage() {
+    const hasBioContext = Boolean(IS_READONLY_PARENT || state.classroomSlug || state.tutorUnlocked || publicMetaOverride);
     state.mode = 'parent';
     syncBrandAndNav();
     $('parent-report-container').classList.add('hidden');
     $('parent-lookup-wrapper').classList.remove('hidden');
     renderParentLanding();
+    if (!hasBioContext) {
+      const cta = $('public-platform-tutor-cta');
+      if (cta) cta.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      showToast('Mỗi gia sư có 1 trang Hồ sơ riêng tại link ?lop=<mã-lớp>. Hãy đăng nhập hoặc tạo tài khoản!');
+      return;
+    }
     renderPublicTutorShowcase(true);
     setTimeout(function () {
       const target = $('public-tutor-showcase');
@@ -353,11 +387,34 @@
 
   // ==================== CỔNG TRA CỨU PHỤ HUYNH ====================
   function renderParentLanding() {
+    const isMultiCloud = !IS_READONLY_PARENT && typeof Data.isSupabaseConfigured === 'function' && Data.isSupabaseConfigured();
+    const ctaBox = $('public-platform-tutor-cta');
+    if (ctaBox) {
+      const showPlatformCta = isMultiCloud && !state.classroomSlug;
+      ctaBox.classList.toggle('hidden', !showPlatformCta);
+    }
+
+    const ctxBanner = $('classroom-context-banner');
+    const ctxText = $('classroom-context-text');
+    if (ctxBanner && ctxText) {
+      if (state.classroomSlug && !IS_READONLY_PARENT) {
+        const clsName =
+          (publicMetaOverride && (publicMetaOverride.centerTitle || publicMetaOverride.tutorName)) ||
+          state.classroomSlug;
+        ctxText.textContent = '🏫 Phòng tra cứu của: ' + clsName + ' (@' + state.classroomSlug + ')';
+        ctxBanner.classList.remove('hidden');
+      } else {
+        ctxBanner.classList.add('hidden');
+      }
+    }
+
     const demoBox = $('demo-codes-box');
     const chipsContainer = $('demo-code-chips');
     if (demoBox && chipsContainer) {
+      const hasDemoContext = !isMultiCloud || Boolean(state.classroomSlug) || state.tutorUnlocked;
       const shouldShowDemo =
         !IS_READONLY_PARENT &&
+        hasDemoContext &&
         Boolean(
           (publicMetaOverride ? publicMetaOverride.showDemoCodesOnLanding : store.meta && store.meta.showDemoCodesOnLanding)
         );
@@ -386,7 +443,14 @@
           .join('');
       }
     }
-    renderPublicTutorShowcase(false);
+
+    const shouldShowShowcase = !isMultiCloud || Boolean(state.classroomSlug) || state.tutorUnlocked || Boolean(publicMetaOverride);
+    if (shouldShowShowcase) {
+      renderPublicTutorShowcase(false);
+    } else if ($('public-tutor-showcase')) {
+      $('public-tutor-showcase').classList.add('hidden');
+      $('public-tutor-showcase').innerHTML = '';
+    }
   }
 
   function mergeStudentSliceIntoStore(slice) {
@@ -428,29 +492,79 @@
     return stu;
   }
 
+  let pendingDisambiguationMatches = [];
+
+  function openMatchedStudentSlice(match, preferredMonthKey) {
+    if (!match || !match.slice) return;
+    if (match.publicMeta) {
+      publicMetaOverride = match.publicMeta;
+    }
+    if (match.tutorSlug && !state.classroomSlug) {
+      state.classroomSlug = match.tutorSlug;
+    }
+    const found = mergeStudentSliceIntoStore(match.slice);
+    if (!found) return;
+    syncBrandAndNav();
+    $('lookup-error').classList.add('hidden');
+    if ($('lookup-disambiguation-box')) $('lookup-disambiguation-box').classList.add('hidden');
+    openStudentReport(found, preferredMonthKey);
+  }
+
   async function lookupAndOpenStudentByCode(rawCode, preferredMonthKey) {
     const cleanCode = String(rawCode || '').trim().toUpperCase().replace(/\s+/g, '');
     if (!cleanCode) return;
 
     const btn = $('btn-lookup-submit');
     const prevTxt = btn ? btn.textContent : '';
+    const disBox = $('lookup-disambiguation-box');
+    if (disBox) disBox.classList.add('hidden');
     if (btn) {
       btn.disabled = true;
       btn.textContent = 'Đang tải dữ liệu...';
     }
 
-    let found = null;
+    let foundLocal = null;
     try {
-      if (!IS_READONLY_PARENT && typeof Data.fetchStudentFromCloudByCode === 'function') {
-        const slice = await Data.fetchStudentFromCloudByCode(cleanCode);
-        if (slice && slice.student) {
-          found = mergeStudentSliceIntoStore(slice);
+      if (!IS_READONLY_PARENT && typeof Data.lookupStudentMultiTenant === 'function') {
+        const res = await Data.lookupStudentMultiTenant(cleanCode, state.classroomSlug || null);
+        const matches = (res && Array.isArray(res.matches)) ? res.matches : [];
+        if (matches.length === 1) {
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = prevTxt || 'Xem báo cáo học tập';
+          }
+          openMatchedStudentSlice(matches[0], preferredMonthKey);
+          return;
+        }
+        if (matches.length > 1 && disBox) {
+          pendingDisambiguationMatches = matches;
+          disBox.innerHTML =
+            '<div class="disambiguation-title">🔎 Có ' + matches.length + ' gia sư cùng sử dụng mã <code>' + esc(cleanCode) + '</code>. Vui lòng chọn đúng Gia sư của con:</div>' +
+            '<div class="disambiguation-list">' +
+            matches
+              .map(function (m, idx) {
+                return (
+                  '<button type="button" class="tutor-pick-btn" data-pick-match-idx="' + idx + '">' +
+                  '<div><strong>' + esc(m.centerTitle || m.tutorDisplayName) + '</strong><br/><small style="color:#64748b">Gia sư: ' + esc(m.tutorDisplayName) + ' • Mã lớp: @' + esc(m.tutorSlug) + '</small></div>' +
+                  '<span style="color:#2563eb;font-weight:700">Chọn →</span>' +
+                  '</button>'
+                );
+              })
+              .join('') +
+            '</div>';
+          disBox.classList.remove('hidden');
+          $('lookup-error').classList.add('hidden');
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = prevTxt || 'Xem báo cáo học tập';
+          }
+          return;
         }
       }
     } catch (e) {}
 
-    if (!found) {
-      found = findStudentByCode(cleanCode);
+    if (state.tutorUnlocked || IS_READONLY_PARENT || !(typeof Data.isSupabaseConfigured === 'function' && Data.isSupabaseConfigured())) {
+      foundLocal = findStudentByCode(cleanCode);
     }
 
     if (btn) {
@@ -458,22 +572,23 @@
       btn.textContent = prevTxt || 'Xem báo cáo học tập';
     }
 
-    if (!found) {
+    if (!foundLocal) {
       $('lookup-error').textContent =
-        'Không tìm thấy Mã học sinh "' + String(rawCode).trim() + '". Vui lòng kiểm tra lại mã do gia sư cung cấp.';
+        'Không tìm thấy Mã học sinh "' + String(rawCode).trim() + '"' + (state.classroomSlug ? (' trong lớp @' + state.classroomSlug) : '') + '. Vui lòng kiểm tra lại mã do gia sư cung cấp.';
       $('lookup-error').classList.remove('hidden');
       return;
     }
 
     $('lookup-error').classList.add('hidden');
-    openStudentReport(found, preferredMonthKey);
+    openStudentReport(foundLocal, preferredMonthKey);
   }
 
   function updateCloudSyncUi(statusText) {
     const hdrBtn = $('btn-sync-cloud-header');
     const stEl = $('gh-sync-status-text');
     const cfg = typeof Data.getCloudConfig === 'function' ? Data.getCloudConfig() : null;
-    const hasTok = typeof Data.getCloudToken === 'function' && Boolean(Data.getCloudToken());
+    const isMultiCloud = typeof Data.isSupabaseConfigured === 'function' && Data.isSupabaseConfigured() && Boolean(state.activeTutorSlug);
+    const hasTok = isMultiCloud || (typeof Data.getCloudToken === 'function' && Boolean(Data.getCloudToken()));
 
     if (hdrBtn) {
       if (isCloudSyncing) {
@@ -483,7 +598,7 @@
         hdrBtn.textContent = '☁️ Đồng bộ lên Web';
         hdrBtn.disabled = false;
       } else {
-        hdrBtn.textContent = '☁️ Kết nối đồng bộ Web';
+        hdrBtn.textContent = '☁️ Đồng bộ lên Web';
         hdrBtn.disabled = false;
       }
     }
@@ -491,37 +606,38 @@
     if (stEl) {
       if (statusText) {
         stEl.textContent = statusText;
+      } else if (isMultiCloud) {
+        const lastStr = cfg && cfg.lastSyncedAt ? new Date(cfg.lastSyncedAt).toLocaleString('vi-VN') : 'Chưa rõ';
+        stEl.textContent = '✅ Đang kết nối đám mây riêng của tài khoản @' + state.activeTutorSlug + ' • Lần đồng bộ gần nhất: ' + lastStr;
       } else if (hasTok && cfg) {
         const lastStr = cfg.lastSyncedAt ? new Date(cfg.lastSyncedAt).toLocaleString('vi-VN') : 'Chưa rõ';
         stEl.textContent = '✅ Đã kết nối kho ' + cfg.owner + '/' + cfg.repo + ' • Lần đồng bộ gần nhất: ' + lastStr;
       } else {
-        stEl.textContent = 'ℹ️ Chưa nhập GitHub Token trên trình duyệt này (chỉ cần nhập 1 lần để tự động đẩy dữ liệu lên link Web).';
+        stEl.textContent = 'ℹ️ Vui lòng đăng nhập tài khoản Gia sư để bật tự động đồng bộ đám mây.';
       }
     }
   }
 
   async function runCloudSyncNow(silent) {
-    if (IS_READONLY_PARENT || typeof Data.pushStoreToGitHub !== 'function') return { ok: false };
-    if (!Data.getCloudToken()) {
-      updateCloudSyncUi();
-      return { ok: false, needToken: true };
-    }
+    if (IS_READONLY_PARENT) return { ok: false };
+    const pushFn = typeof Data.pushStoreToCloud === 'function' ? Data.pushStoreToCloud : Data.pushStoreToGitHub;
+    if (typeof pushFn !== 'function') return { ok: false };
     if (isCloudSyncing) return { ok: false, busy: true };
 
     isCloudSyncing = true;
-    updateCloudSyncUi('⏳ Đang mã hóa & đẩy dữ liệu lên GitHub...');
-    const res = await Data.pushStoreToGitHub(store);
+    updateCloudSyncUi('⏳ Đang mã hóa & đồng bộ dữ liệu lên đám mây...');
+    const res = await pushFn(store);
     isCloudSyncing = false;
 
     if (res && res.ok) {
-      updateCloudSyncUi('✅ Đã đồng bộ lên Web lúc ' + new Date(res.syncedAt).toLocaleTimeString('vi-VN') + ' — Phụ huynh F5 là thấy ngay!');
+      updateCloudSyncUi('✅ Đã đồng bộ lên đám mây lúc ' + new Date(res.syncedAt).toLocaleTimeString('vi-VN') + ' — Phụ huynh F5 là thấy ngay!');
       if (!silent) {
-        showToast('✅ Đã đồng bộ lên Web thành công! Bấm F5 ở mọi thiết bị sẽ thấy dữ liệu mới.');
+        showToast('✅ Đã đồng bộ lên Web thành công! Phụ huynh mở link lớp bấm F5 sẽ thấy dữ liệu mới.');
       }
     } else {
       updateCloudSyncUi('⚠️ ' + ((res && res.error) || 'Không đồng bộ được.'));
       if (!silent) {
-        showToast('⚠️ ' + ((res && res.error) || 'Lỗi đồng bộ GitHub.'));
+        showToast('⚠️ ' + ((res && res.error) || 'Lỗi đồng bộ đám mây.'));
       }
     }
     return res;
@@ -529,11 +645,12 @@
 
   function scheduleAutoCloudSync() {
     if (IS_READONLY_PARENT || !state.tutorUnlocked) return;
-    if (typeof Data.getCloudToken !== 'function' || !Data.getCloudToken()) return;
+    const isMultiCloud = typeof Data.isSupabaseConfigured === 'function' && Data.isSupabaseConfigured() && Boolean(state.activeTutorSlug);
+    if (!isMultiCloud && (typeof Data.getCloudToken !== 'function' || !Data.getCloudToken())) return;
     const cfg = Data.getCloudConfig();
     if (!cfg || !cfg.autoSync) return;
     if (autoSyncTimer) clearTimeout(autoSyncTimer);
-    updateCloudSyncUi('⏳ Đã lưu tạm trên máy — sẽ tự đồng bộ lên Web sau 2 giây...');
+    updateCloudSyncUi('⏳ Đã lưu tạm trên máy — sẽ tự đồng bộ lên đám mây sau 2 giây...');
     autoSyncTimer = setTimeout(function () {
       autoSyncTimer = null;
       runCloudSyncNow(true);
@@ -1055,30 +1172,55 @@
       qrSectionHtml;
   }
 
-  // ==================== ĐĂNG NHẬP & BẢO MẬT GIA SƯ ====================
+  // ==================== ĐĂNG NHẬP & ĐĂNG KÝ TÀI KHOẢN GIA SƯ ====================
+  function switchAuthModalTab(tab) {
+    const isReg = tab === 'register';
+    if ($('tab-auth-login')) $('tab-auth-login').classList.toggle('active', !isReg);
+    if ($('tab-auth-register')) $('tab-auth-register').classList.toggle('active', isReg);
+    if ($('form-tutor-login')) $('form-tutor-login').classList.toggle('hidden', isReg);
+    if ($('form-tutor-register')) $('form-tutor-register').classList.toggle('hidden', !isReg);
+    if ($('modal-auth-title')) {
+      $('modal-auth-title').textContent = isReg
+        ? '✨ Tạo tài khoản Gia sư miễn phí'
+        : '🔐 Đăng nhập Quản lý Gia sư';
+    }
+    if ($('login-error')) $('login-error').classList.add('hidden');
+    if ($('register-error')) $('register-error').classList.add('hidden');
+    if (isReg && $('input-reg-slug')) {
+      setTimeout(function () { $('input-reg-slug').focus(); }, 60);
+    } else if (!isReg && $('input-login-slug')) {
+      setTimeout(function () {
+        if ($('input-login-slug').value) {
+          $('input-tutor-password').focus();
+        } else {
+          $('input-login-slug').focus();
+        }
+      }, 60);
+    }
+  }
+
+  function openAuthModal(preferredMode) {
+    if (IS_READONLY_PARENT) return;
+    if ($('input-login-slug')) {
+      $('input-login-slug').value = state.classroomSlug || state.activeTutorSlug || '';
+    }
+    if ($('login-password-hint')) $('login-password-hint').classList.add('hidden');
+    if ($('login-error')) $('login-error').classList.add('hidden');
+    if ($('register-error')) $('register-error').classList.add('hidden');
+    if ($('input-tutor-password')) $('input-tutor-password').value = '';
+    openModal('modal-tutor-login');
+    switchAuthModalTab(preferredMode === 'register' ? 'register' : 'login');
+  }
+
   function promptOrOpenTutorPortal() {
     if (IS_READONLY_PARENT) return;
-    if (state.tutorUnlocked) {
+    if (state.tutorUnlocked && state.activeTutorSlug) {
       state.mode = 'tutor';
       syncBrandAndNav();
       renderTutorPortal();
       return;
     }
-
-    const authCfg = Data.getAuthConfig();
-    $('login-default-notice').classList.toggle('hidden', !authCfg.isDefault);
-    if (authCfg.hint && !authCfg.isDefault) {
-      $('login-password-hint').textContent = '💡 Gợi ý mật khẩu bạn đã lưu: ' + authCfg.hint;
-      $('login-password-hint').classList.remove('hidden');
-    } else {
-      $('login-password-hint').classList.add('hidden');
-    }
-    $('login-error').classList.add('hidden');
-    $('input-tutor-password').value = '';
-    openModal('modal-tutor-login');
-    setTimeout(function () {
-      $('input-tutor-password').focus();
-    }, 60);
+    openAuthModal('login');
   }
 
   function switchTutorTab(tabName) {
@@ -1143,6 +1285,15 @@
   function renderTutorPortal() {
     const authCfg = Data.getAuthConfig();
     $('banner-change-default-pwd').classList.toggle('hidden', !authCfg.isDefault);
+
+    if ($('badge-active-tutor-slug')) {
+      $('badge-active-tutor-slug').textContent = state.activeTutorSlug
+        ? 'Tài khoản: @' + state.activeTutorSlug
+        : 'Chế độ cục bộ';
+    }
+    if ($('text-classroom-share-url')) {
+      $('text-classroom-share-url').textContent = getClassroomShareUrl(state.activeTutorSlug);
+    }
 
     const curMonth = currentMonthISO();
     const totalStudents = store.students.length;
@@ -1798,8 +1949,15 @@
     $('meta-tutor-phone').value = meta.tutorPhone || '';
     $('meta-show-demo').checked = Boolean(meta.showDemoCodesOnLanding);
 
-    if ($('input-gh-pat') && typeof Data.getCloudToken === 'function') {
-      $('input-gh-pat').value = Data.getCloudToken();
+    if ($('settings-account-slug')) {
+      $('settings-account-slug').textContent = state.activeTutorSlug ? '@' + state.activeTutorSlug : 'cục bộ';
+    }
+    if ($('btn-import-legacy-local')) {
+      const canImportLegacy =
+        Boolean(state.activeTutorSlug) &&
+        typeof Data.hasLegacyLocalStore === 'function' &&
+        Data.hasLegacyLocalStore();
+      $('btn-import-legacy-local').classList.toggle('hidden', !canImportLegacy);
     }
     if ($('chk-gh-autosync') && typeof Data.getCloudConfig === 'function') {
       $('chk-gh-autosync').checked = Data.getCloudConfig().autoSync !== false;
@@ -1829,7 +1987,18 @@
     safeExportData.meta.showDemoCodesOnLanding = false;
 
     const docClone = document.documentElement.cloneNode(true);
-    ['view-tutor', 'modal-tutor-login', 'modal-student-form', 'modal-bulk-import', 'btn-switch-tutor', 'btn-sync-cloud-header'].forEach(function (id) {
+    [
+      'view-tutor',
+      'modal-tutor-login',
+      'modal-student-form',
+      'modal-bulk-import',
+      'btn-switch-tutor',
+      'btn-sync-cloud-header',
+      'public-platform-tutor-cta',
+      'tutor-classroom-link-bar',
+      'classroom-context-banner',
+      'lookup-disambiguation-box'
+    ].forEach(function (id) {
       const el = docClone.querySelector('#' + id);
       if (el) el.remove();
     });
@@ -1874,6 +2043,11 @@
       '  STEM_GAP_PRESETS: ' + JSON.stringify(Data.STEM_GAP_PRESETS) + ',\n' +
       '  VIETQR_BANKS: ' + JSON.stringify(Data.VIETQR_BANKS || []) + ',\n' +
       '  DEFAULT_TUTOR_PROFILE: ' + JSON.stringify(Data.DEFAULT_TUTOR_PROFILE || {}) + ',\n' +
+      '  normalizeTutorSlug: function(s){ return String(s || "").trim().toLowerCase(); },\n' +
+      '  getActiveTutorSlug: function(){ return ""; },\n' +
+      '  setActiveTutorSlug: function(){},\n' +
+      '  isSupabaseConfigured: function(){ return false; },\n' +
+      '  hasLegacyLocalStore: function(){ return false; },\n' +
       '  loadStore: function(){ return JSON.parse(JSON.stringify(window.__EDUTRACK_EMBEDDED_DATA__)); },\n' +
       '  saveStore: function(){},\n' +
       '  getAuthConfig: function(){ return { isDefault: false }; },\n' +
@@ -1881,8 +2055,12 @@
       '  getCloudToken: function(){ return ""; },\n' +
       '  fetchCloudJsonFile: async function(){ return null; },\n' +
       '  fetchStudentFromCloudByCode: async function(){ return null; },\n' +
+      '  lookupStudentMultiTenant: async function(){ return { ok: true, matches: [] }; },\n' +
+      '  fetchPublicClassroom: async function(){ return null; },\n' +
       '  fetchAndUnlockTutorVault: async function(){ return { ok: false }; },\n' +
       '  refreshTutorVaultIfUnlocked: async function(){ return null; },\n' +
+      '  refreshActiveTutorFromCloud: async function(){ return null; },\n' +
+      '  pushStoreToCloud: async function(){ return { ok: false }; },\n' +
       '  pushStoreToGitHub: async function(){ return { ok: false }; }\n' +
       '};\n' +
       '(' + Eval.__factory.toString() + ')(window);\n' +
@@ -2360,16 +2538,39 @@
     $('btn-copy-parent-link').addEventListener('click', function () {
       const stu = store.students.find(function (s) { return s.id === state.activeStudentId; });
       if (!stu) return;
-      const base = window.location.href.split('?')[0];
-      const shareUrl = base + '?code=' + encodeURIComponent(stu.code);
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(shareUrl).then(function () {
-          showToast('Đã sao chép đường dẫn tra cứu của mã ' + stu.code);
-        });
-      } else {
-        showToast('Mã học sinh: ' + stu.code);
-      }
+      const base = getBasePageUrl();
+      const slugPart = state.classroomSlug || state.activeTutorSlug;
+      const shareUrl = slugPart
+        ? base + '?lop=' + encodeURIComponent(slugPart) + '&code=' + encodeURIComponent(stu.code)
+        : base + '?code=' + encodeURIComponent(stu.code);
+      copyTextToClipboard(shareUrl, 'Đã sao chép đường dẫn tra cứu của mã ' + stu.code);
     });
+
+    if ($('btn-exit-classroom')) {
+      $('btn-exit-classroom').addEventListener('click', function () {
+        state.classroomSlug = '';
+        publicMetaOverride = null;
+        try {
+          window.history.replaceState({}, '', getBasePageUrl());
+        } catch (e) {}
+        $('parent-report-container').classList.add('hidden');
+        $('parent-lookup-wrapper').classList.remove('hidden');
+        if ($('lookup-disambiguation-box')) $('lookup-disambiguation-box').classList.add('hidden');
+        syncBrandAndNav();
+        renderParentLanding();
+      });
+    }
+
+    if ($('lookup-disambiguation-box')) {
+      $('lookup-disambiguation-box').addEventListener('click', function (e) {
+        const pick = e.target.closest('[data-pick-match-idx]');
+        if (!pick) return;
+        const idx = Number(pick.getAttribute('data-pick-match-idx'));
+        if (pendingDisambiguationMatches[idx]) {
+          openMatchedStudentSlice(pendingDisambiguationMatches[idx], null);
+        }
+      });
+    }
 
     $('btn-print-report').addEventListener('click', function () {
       openPrintSlipModal(state.activeStudentId, state.activeMonthKey, 'single');
@@ -2417,6 +2618,81 @@
     if (IS_READONLY_PARENT) return;
 
     // ==================== SỰ KIỆN PHÍA GIA SƯ ====================
+    if ($('btn-hero-open-register')) {
+      $('btn-hero-open-register').addEventListener('click', function () {
+        openAuthModal('register');
+      });
+    }
+    if ($('btn-hero-open-login')) {
+      $('btn-hero-open-login').addEventListener('click', function () {
+        openAuthModal('login');
+      });
+    }
+    if ($('tab-auth-login')) {
+      $('tab-auth-login').addEventListener('click', function () {
+        switchAuthModalTab('login');
+      });
+    }
+    if ($('tab-auth-register')) {
+      $('tab-auth-register').addEventListener('click', function () {
+        switchAuthModalTab('register');
+      });
+    }
+    if ($('input-reg-slug')) {
+      $('input-reg-slug').addEventListener('input', function () {
+        const norm = Data.normalizeTutorSlug($('input-reg-slug').value);
+        if ($('reg-slug-preview')) {
+          $('reg-slug-preview').textContent = 'Link lớp của bạn: ' + getClassroomShareUrl(norm || 'ten-cua-ban');
+        }
+      });
+    }
+    if ($('btn-copy-classroom-url')) {
+      $('btn-copy-classroom-url').addEventListener('click', function () {
+        const url = getClassroomShareUrl(state.activeTutorSlug);
+        copyTextToClipboard(url, 'Đã sao chép link phòng học riêng gửi Phụ huynh!');
+      });
+    }
+    if ($('btn-settings-copy-link')) {
+      $('btn-settings-copy-link').addEventListener('click', function () {
+        const url = getClassroomShareUrl(state.activeTutorSlug);
+        copyTextToClipboard(url, 'Đã sao chép link phòng học riêng gửi Phụ huynh!');
+      });
+    }
+    if ($('btn-open-classroom-preview')) {
+      $('btn-open-classroom-preview').addEventListener('click', function () {
+        state.classroomSlug = state.activeTutorSlug;
+        publicMetaOverride = null;
+        state.mode = 'parent';
+        $('parent-report-container').classList.add('hidden');
+        $('parent-lookup-wrapper').classList.remove('hidden');
+        syncBrandAndNav();
+        renderParentLanding();
+      });
+    }
+    if ($('btn-manual-cloud-sync')) {
+      $('btn-manual-cloud-sync').addEventListener('click', function () {
+        runCloudSyncNow(false);
+      });
+    }
+    if ($('btn-import-legacy-local')) {
+      $('btn-import-legacy-local').addEventListener('click', function () {
+        if (!window.confirm('Chuyển toàn bộ dữ liệu cũ đang lưu trên trình duyệt này vào tài khoản @' + state.activeTutorSlug + '? Dữ liệu hiện tại trên tài khoản này sẽ được thay bằng dữ liệu cũ đó.')) {
+          return;
+        }
+        const legacy = Data.readLegacyLocalStore();
+        if (!legacy) {
+          showToast('Không tìm thấy dữ liệu cũ hợp lệ trên máy này.');
+          return;
+        }
+        store = legacy;
+        publicMetaOverride = null;
+        Data.saveStore(store);
+        syncBrandAndNav();
+        renderTutorPortal();
+        runCloudSyncNow(false);
+      });
+    }
+
     if ($('print-scope-select')) {
       $('print-scope-select').addEventListener('change', renderPrintSlipPreview);
     }
@@ -2471,24 +2747,44 @@
 
     $('form-tutor-login').addEventListener('submit', async function (e) {
       e.preventDefault();
+      const rawSlug = $('input-login-slug') ? $('input-login-slug').value.trim() : '';
       const pwd = $('input-tutor-password').value;
-      let unlockedOk = Data.verifyTutorPassword(pwd);
-      let cloudMsg = '';
+      const submitBtn = $('btn-submit-login');
+      const prevBtnTxt = submitBtn ? submitBtn.textContent : '';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Đang đăng nhập...';
+      }
+      $('login-error').classList.add('hidden');
+      $('login-password-hint').classList.add('hidden');
 
-      if (typeof Data.fetchAndUnlockTutorVault === 'function') {
-        const res = await Data.fetchAndUnlockTutorVault(pwd);
-        if (res && res.ok && res.store) {
-          store = res.store;
-          unlockedOk = true;
-          cloudMsg = ' (đã tải dữ liệu mới nhất từ đám mây)';
-        }
+      let res = null;
+      if (typeof Data.isSupabaseConfigured === 'function' && Data.isSupabaseConfigured()) {
+        res = await Data.loginTutorAccount(rawSlug, pwd);
+      } else {
+        const localOk = Data.verifyTutorPassword(pwd);
+        res = localOk ? { ok: true, slug: '', store: Data.loadStore('') } : { ok: false, error: 'Mật khẩu không chính xác.' };
       }
 
-      if (!unlockedOk) {
-        $('login-error').textContent = 'Mật khẩu không chính xác. Vui lòng thử lại!';
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = prevBtnTxt || 'Đăng nhập Quản lý';
+      }
+
+      if (!res || !res.ok) {
+        $('login-error').textContent = (res && res.error) || 'Mật khẩu hoặc tên đăng nhập không chính xác!';
         $('login-error').classList.remove('hidden');
+        if (res && res.hint) {
+          $('login-password-hint').textContent = '💡 Gợi ý mật khẩu: ' + res.hint;
+          $('login-password-hint').classList.remove('hidden');
+        }
         return;
       }
+
+      state.activeTutorSlug = res.slug || '';
+      state.classroomSlug = res.slug || state.classroomSlug;
+      store = res.store || Data.loadStore(state.activeTutorSlug);
+      publicMetaOverride = null;
       state.tutorUnlocked = true;
       sessionStorage.setItem(TUTOR_SESSION_KEY, '1');
       closeModal('modal-tutor-login');
@@ -2496,34 +2792,73 @@
       syncBrandAndNav();
       updateCloudSyncUi();
       renderTutorPortal();
-      showToast('Đăng nhập quản lý Gia sư thành công!' + cloudMsg);
+      showToast('✅ Đăng nhập tài khoản @' + (state.activeTutorSlug || 'giasu') + ' thành công!');
     });
 
-    if ($('btn-sync-cloud-header')) {
-      $('btn-sync-cloud-header').addEventListener('click', function () {
-        if (!Data.getCloudToken()) {
-          switchTutorTab('settings');
-          setTimeout(function () {
-            if ($('input-gh-pat')) $('input-gh-pat').focus();
-          }, 80);
-          showToast('Hãy dán mã ghp_... một lần vào ô Đồng bộ GitHub để đẩy dữ liệu lên Web!');
+    if ($('form-tutor-register')) {
+      $('form-tutor-register').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const slug = $('input-reg-slug').value.trim();
+        const displayName = $('input-reg-name').value.trim();
+        const centerTitle = $('input-reg-center').value.trim();
+        const pwd = $('input-reg-password').value;
+        const confirmPwd = $('input-reg-confirm').value;
+        const hint = $('input-reg-hint').value.trim();
+        const includeSample = $('chk-reg-sample') ? $('chk-reg-sample').checked : true;
+        const errBox = $('register-error');
+        errBox.classList.add('hidden');
+
+        if (pwd !== confirmPwd) {
+          errBox.textContent = 'Mật khẩu xác nhận không khớp!';
+          errBox.classList.remove('hidden');
           return;
         }
-        runCloudSyncNow(false);
+
+        const submitBtn = $('btn-submit-register');
+        const prevBtnTxt = submitBtn ? submitBtn.textContent : '';
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Đang tạo tài khoản...';
+        }
+
+        const res = await Data.registerTutorAccount({
+          slug: slug,
+          displayName: displayName,
+          centerTitle: centerTitle,
+          password: pwd,
+          hint: hint,
+          includeSample: includeSample
+        });
+
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = prevBtnTxt || '🚀 Tạo tài khoản Gia sư miễn phí';
+        }
+
+        if (!res || !res.ok) {
+          errBox.textContent = (res && res.error) || 'Không thể tạo tài khoản. Vui lòng thử lại!';
+          errBox.classList.remove('hidden');
+          return;
+        }
+
+        state.activeTutorSlug = res.slug;
+        state.classroomSlug = res.slug;
+        store = res.store;
+        publicMetaOverride = null;
+        state.tutorUnlocked = true;
+        sessionStorage.setItem(TUTOR_SESSION_KEY, '1');
+        closeModal('modal-tutor-login');
+        state.mode = 'tutor';
+        syncBrandAndNav();
+        updateCloudSyncUi();
+        renderTutorPortal();
+        showToast('🎉 Đã tạo tài khoản Gia sư @' + res.slug + '! Link lớp của bạn đã sẵn sàng.');
       });
     }
 
-    if ($('btn-save-gh-pat')) {
-      $('btn-save-gh-pat').addEventListener('click', function () {
-        const pat = $('input-gh-pat').value.trim();
-        const autoSync = $('chk-gh-autosync') ? $('chk-gh-autosync').checked : true;
-        Data.setCloudToken(pat, autoSync);
-        updateCloudSyncUi();
-        if (pat) {
-          runCloudSyncNow(false);
-        } else {
-          showToast('Đã gỡ GitHub Token khỏi trình duyệt này.');
-        }
+    if ($('btn-sync-cloud-header')) {
+      $('btn-sync-cloud-header').addEventListener('click', function () {
+        runCloudSyncNow(false);
       });
     }
 
@@ -2537,6 +2872,10 @@
 
     $('btn-tutor-logout').addEventListener('click', function () {
       state.tutorUnlocked = false;
+      state.activeTutorSlug = '';
+      if (typeof Data.setActiveTutorSlug === 'function') {
+        Data.setActiveTutorSlug('');
+      }
       sessionStorage.removeItem(TUTOR_SESSION_KEY);
       state.mode = 'parent';
       syncBrandAndNav();
@@ -3364,7 +3703,7 @@
     });
 
     // ==================== SỰ KIỆN TAB ĐỔI MẬT KHẨU & DỮ LIỆU ====================
-    $('form-change-password').addEventListener('submit', function (e) {
+    $('form-change-password').addEventListener('submit', async function (e) {
       e.preventDefault();
       const cur = $('pwd-current').value;
       const nw = $('pwd-new').value.trim();
@@ -3379,7 +3718,10 @@
         return;
       }
 
-      const res = Data.updateTutorPassword(cur, nw, hint);
+      const res =
+        typeof Data.changeTutorPasswordCloud === 'function'
+          ? await Data.changeTutorPasswordCloud(cur, nw, hint, store)
+          : Data.updateTutorPassword(cur, nw, hint);
       if (!res.ok) {
         msgBox.className = 'alert alert-danger';
         msgBox.textContent = res.error;
@@ -3390,12 +3732,9 @@
       $('banner-change-default-pwd').classList.add('hidden');
       renderTutorSettingsTab();
       msgBox.className = 'alert alert-success';
-      msgBox.textContent = '✅ Đã cập nhật mật khẩu riêng thành công! Từ lần đăng nhập sau, hãy dùng mật khẩu mới này.';
+      msgBox.textContent = '✅ Đã cập nhật mật khẩu riêng trên đám mây thành công! Từ lần đăng nhập sau, hãy dùng mật khẩu mới này.';
       msgBox.classList.remove('hidden');
       showToast('Đã đổi mật khẩu riêng của Gia sư!');
-      if (typeof Data.getCloudToken === 'function' && Data.getCloudToken()) {
-        runCloudSyncNow(true);
-      }
     });
 
     if ($('btn-preview-tutor-bio')) {
@@ -3598,6 +3937,14 @@
       };
     }
 
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const urlLop = params.get('lop') || params.get('giasu') || '';
+      if (urlLop && typeof Data.normalizeTutorSlug === 'function') {
+        state.classroomSlug = Data.normalizeTutorSlug(urlLop);
+      }
+    } catch (e) {}
+
     syncBrandAndNav();
     renderParentLanding();
     bindEvents();
@@ -3612,8 +3959,16 @@
       }
     } catch (e) {}
 
-    // Đồng bộ thông tin công khai & dữ liệu gia sư mới nhất từ đám mây khi bấm F5
-    if (!IS_READONLY_PARENT && typeof Data.fetchCloudJsonFile === 'function') {
+    // Tải hồ sơ công khai của phòng học ?lop=<slug>
+    if (!IS_READONLY_PARENT && state.classroomSlug && typeof Data.fetchPublicClassroom === 'function') {
+      Data.fetchPublicClassroom(state.classroomSlug).then(function (cls) {
+        if (cls && cls.ok && cls.public_meta) {
+          publicMetaOverride = cls.public_meta;
+          syncBrandAndNav();
+          renderParentLanding();
+        }
+      });
+    } else if (!IS_READONLY_PARENT && state.classroomSlug === 'ngoc132' && typeof Data.fetchCloudJsonFile === 'function') {
       Data.fetchCloudJsonFile('cloud-data/public_meta.json').then(function (metaObj) {
         if (metaObj && metaObj.centerTitle) {
           publicMetaOverride = metaObj;
@@ -3621,22 +3976,23 @@
           renderParentLanding();
         }
       });
+    }
 
-      if (state.tutorUnlocked && typeof Data.refreshTutorVaultIfUnlocked === 'function') {
-        Data.refreshTutorVaultIfUnlocked(store).then(function (newer) {
-          if (newer) {
-            store = newer;
-            publicMetaOverride = null;
-            syncBrandAndNav();
-            if (state.mode === 'tutor') {
-              renderTutorPortal();
-            } else {
-              renderParentLanding();
-            }
-            showToast('☁️ Đã cập nhật dữ liệu mới nhất từ đám mây!');
+    // Tự động đồng bộ dữ liệu mới nhất cho tài khoản Gia sư đang đăng nhập
+    if (!IS_READONLY_PARENT && state.tutorUnlocked && state.activeTutorSlug && typeof Data.refreshActiveTutorFromCloud === 'function') {
+      Data.refreshActiveTutorFromCloud(store).then(function (newer) {
+        if (newer) {
+          store = newer;
+          publicMetaOverride = null;
+          syncBrandAndNav();
+          if (state.mode === 'tutor') {
+            renderTutorPortal();
+          } else {
+            renderParentLanding();
           }
-        });
-      }
+          showToast('☁️ Đã cập nhật dữ liệu mới nhất từ đám mây!');
+        }
+      });
     }
   }
 

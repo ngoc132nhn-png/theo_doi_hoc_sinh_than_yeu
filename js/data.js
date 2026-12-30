@@ -6,8 +6,13 @@
 
   const STORAGE_KEY = 'edutrack_khtn_store_v1';
   const AUTH_KEY = 'edutrack_khtn_auth_v1';
+  const ACTIVE_SLUG_KEY = 'edutrack_khtn_active_slug_v2';
   const GH_PAT_KEY = 'edutrack_khtn_gh_pat_v1';
   const GH_CFG_KEY = 'edutrack_khtn_gh_cfg_v1';
+  const SUPABASE_CONFIG = {
+    url: 'https://ckgkizxfetpsehavqqhl.supabase.co',
+    anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNrZ2tpenhmZXRwc2VoYXZxcWhsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg2MjEwNzMsImV4cCI6MjExNDE5NzA3M30.hHjZ1l7b77Ru-Sd1F_hstdP6HNYDcvVnsuSl_p_LN94'
+  };
   const DEFAULT_GH_REPO = {
     owner: 'ngoc132nhn-png',
     repo: 'theo_doi_hoc_sinh_than_yeu',
@@ -594,21 +599,131 @@
     return parsed;
   }
 
-  function loadStore() {
+  function normalizeTutorSlug(raw) {
+    let s = String(raw || '').trim().toLowerCase();
+    try {
+      if (typeof s.normalize === 'function') {
+        s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      }
+    } catch (e) {}
+    s = s.replace(/đ/g, 'd');
+    s = s.replace(/\s+/g, '-');
+    s = s.replace(/[^a-z0-9_-]/g, '');
+    s = s.replace(/-{2,}/g, '-').replace(/_{2,}/g, '_');
+    s = s.replace(/^[-_]+|[-_]+$/g, '');
+    return s.slice(0, 40);
+  }
+
+  function getActiveTutorSlug() {
+    try {
+      return normalizeTutorSlug(localStorage.getItem(ACTIVE_SLUG_KEY) || '');
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function setActiveTutorSlug(slug) {
+    const clean = normalizeTutorSlug(slug);
+    try {
+      if (clean) {
+        localStorage.setItem(ACTIVE_SLUG_KEY, clean);
+      } else {
+        localStorage.removeItem(ACTIVE_SLUG_KEY);
+      }
+    } catch (e) {}
+    return clean;
+  }
+
+  function storeKeyForSlug(optionalSlug) {
+    const slug = optionalSlug !== undefined ? normalizeTutorSlug(optionalSlug) : getActiveTutorSlug();
+    return slug ? 'edutrack_khtn_store_v2_' + slug : STORAGE_KEY;
+  }
+
+  function authKeyForSlug(optionalSlug) {
+    const slug = optionalSlug !== undefined ? normalizeTutorSlug(optionalSlug) : getActiveTutorSlug();
+    return slug ? 'edutrack_khtn_auth_v2_' + slug : AUTH_KEY;
+  }
+
+  function hasLegacyLocalStore() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return false;
+      const parsed = JSON.parse(raw);
+      return Boolean(parsed && Array.isArray(parsed.students));
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function readLegacyLocalStore() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.students)) return null;
+      return migrateStore(parsed);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function createBlankTutorStore(displayName, centerTitle, includeSampleStudents) {
+    const base = createDefaultData();
+    const cleanName = String(displayName || '').trim() || 'Gia sư Toán & KHTN';
+    const cleanCenter = String(centerTitle || '').trim() || ('Lớp Gia sư ' + cleanName);
+    base.meta = Object.assign({}, base.meta || {}, {
+      centerTitle: cleanCenter,
+      tutorName: cleanName,
+      tutorPhone: '',
+      showDemoCodesOnLanding: Boolean(includeSampleStudents),
+      updatedAt: new Date().toISOString(),
+      bankInfo: {
+        bankCode: 'MB',
+        bankName: 'MB Bank (Quân Đội)',
+        accountNo: '',
+        accountName: '',
+        qrMode: 'auto',
+        customQrDataUrl: ''
+      }
+    });
+    base.meta.tutorProfile = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_TUTOR_PROFILE)), {
+      displayName: cleanName,
+      phone: '',
+      zalo: '',
+      facebookUrl: '',
+      email: ''
+    });
+    if (!includeSampleStudents) {
+      base.students = [];
+      base.sessions = [];
+      base.tests = [];
+      base.monthlyReviews = {};
+      base.calendarMarks = {};
+      base.tuitionPayments = {};
+      base.meta.showDemoCodesOnLanding = false;
+    }
+    return base;
+  }
+
+  function loadStore(optionalSlug) {
     if (global.__EDUTRACK_EMBEDDED_DATA__) {
       return migrateStore(JSON.parse(JSON.stringify(global.__EDUTRACK_EMBEDDED_DATA__)));
     }
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const key = storeKeyForSlug(optionalSlug);
+      const raw = localStorage.getItem(key);
       if (!raw) {
+        if (optionalSlug || getActiveTutorSlug()) {
+          return createBlankTutorStore('Gia sư Toán & KHTN', 'Hệ Thống Theo Dõi Tiến Độ Học Tập', false);
+        }
         const initial = createDefaultData();
-        saveStore(initial);
+        saveStore(initial, '');
         return initial;
       }
       const parsed = JSON.parse(raw);
       if (!parsed || !Array.isArray(parsed.students)) {
         const fallback = createDefaultData();
-        saveStore(fallback);
+        saveStore(fallback, optionalSlug);
         return fallback;
       }
       return migrateStore(parsed);
@@ -617,11 +732,12 @@
     }
   }
 
-  function saveStore(store) {
+  function saveStore(store, optionalSlug) {
     store.meta = store.meta || {};
     store.meta.updatedAt = new Date().toISOString();
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+      const key = storeKeyForSlug(optionalSlug);
+      localStorage.setItem(key, JSON.stringify(store));
     } catch (e) {
       console.error('Không thể lưu dữ liệu vào trình duyệt:', e);
     }
@@ -641,22 +757,26 @@
   const AUTH_RESET_NONCE_KEY = 'edutrack_khtn_reset_nonce_v1';
   const CURRENT_RESET_NONCE = 'reset_20261228_1';
 
-  function getAuthConfig() {
+  function getAuthConfig(optionalSlug) {
+    const slug = optionalSlug !== undefined ? normalizeTutorSlug(optionalSlug) : getActiveTutorSlug();
+    const key = authKeyForSlug(slug);
     try {
-      const appliedNonce = localStorage.getItem(AUTH_RESET_NONCE_KEY);
-      if (appliedNonce !== CURRENT_RESET_NONCE) {
-        localStorage.removeItem(AUTH_KEY);
-        localStorage.setItem(AUTH_RESET_NONCE_KEY, CURRENT_RESET_NONCE);
+      if (!slug) {
+        const appliedNonce = localStorage.getItem(AUTH_RESET_NONCE_KEY);
+        if (appliedNonce !== CURRENT_RESET_NONCE) {
+          localStorage.removeItem(AUTH_KEY);
+          localStorage.setItem(AUTH_RESET_NONCE_KEY, CURRENT_RESET_NONCE);
+        }
       }
-      const raw = localStorage.getItem(AUTH_KEY);
+      const raw = localStorage.getItem(key);
       if (!raw) {
         const initAuth = {
           passwordHash: sha256('123456'),
           isDefault: true,
-          hint: 'Mật khẩu mặc định ban đầu là 123456 (vui lòng đổi mật khẩu riêng trong mục Bảo mật)',
+          hint: slug ? '' : 'Mật khẩu mặc định ban đầu là 123456 (vui lòng đổi mật khẩu riêng trong mục Bảo mật)',
           updatedAt: new Date().toISOString()
         };
-        localStorage.setItem(AUTH_KEY, JSON.stringify(initAuth));
+        if (!slug) localStorage.setItem(key, JSON.stringify(initAuth));
         return initAuth;
       }
       return JSON.parse(raw);
@@ -669,13 +789,20 @@
     }
   }
 
-  function verifyTutorPassword(plainPassword) {
-    const cfg = getAuthConfig();
+  function saveAuthConfig(cfg, optionalSlug) {
+    const key = authKeyForSlug(optionalSlug);
+    try {
+      localStorage.setItem(key, JSON.stringify(cfg));
+    } catch (e) {}
+  }
+
+  function verifyTutorPassword(plainPassword, optionalSlug) {
+    const cfg = getAuthConfig(optionalSlug);
     return sha256(String(plainPassword || '')) === cfg.passwordHash;
   }
 
-  function updateTutorPassword(currentPassword, newPassword, newHint) {
-    if (!verifyTutorPassword(currentPassword)) {
+  function updateTutorPassword(currentPassword, newPassword, newHint, optionalSlug) {
+    if (!verifyTutorPassword(currentPassword, optionalSlug)) {
       return { ok: false, error: 'Mật khẩu hiện tại không chính xác.' };
     }
     const cleanNew = String(newPassword || '').trim();
@@ -688,8 +815,8 @@
       hint: String(newHint || '').trim(),
       updatedAt: new Date().toISOString()
     };
-    localStorage.setItem(AUTH_KEY, JSON.stringify(nextAuth));
-    return { ok: true };
+    saveAuthConfig(nextAuth, optionalSlug);
+    return { ok: true, auth: nextAuth };
   }
 
   function setCustomPasswordDirectly(newPassword, newHint) {
@@ -1174,22 +1301,336 @@
     }
   }
 
+  // ==================== SUPABASE ĐA NGƯỜI DÙNG (MULTI-TENANT RPC) ====================
+  function isSupabaseConfigured() {
+    return Boolean(SUPABASE_CONFIG && SUPABASE_CONFIG.url && SUPABASE_CONFIG.anonKey);
+  }
+
+  async function callSupabaseRpc(fnName, payload) {
+    if (!isSupabaseConfigured()) {
+      return { ok: false, error: 'Chưa cấu hình máy chủ đám mây Supabase.' };
+    }
+    const url = SUPABASE_CONFIG.url.replace(/\/+$/, '') + '/rest/v1/rpc/' + fnName;
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: SUPABASE_CONFIG.anonKey,
+          Authorization: 'Bearer ' + SUPABASE_CONFIG.anonKey
+        },
+        body: JSON.stringify(payload || {})
+      });
+      if (!res.ok) {
+        let errDetail = '';
+        try {
+          const errJson = await res.json();
+          errDetail = errJson.message || errJson.hint || '';
+        } catch (e2) {}
+        return { ok: false, error: errDetail || ('Lỗi kết nối máy chủ (' + res.status + ').') };
+      }
+      return await res.json();
+    } catch (err) {
+      return { ok: false, error: 'Không thể kết nối máy chủ đám mây. Vui lòng kiểm tra Internet.' };
+    }
+  }
+
+  function buildCloudSlicesArray(store) {
+    const meta = (store && store.meta) || {};
+    const displayName = (meta.tutorProfile && meta.tutorProfile.displayName) || meta.tutorName || 'Gia sư Toán & KHTN';
+    const centerTitle = meta.centerTitle || 'Hệ Thống Theo Dõi Tiến Độ Học Tập';
+    const out = [];
+    (store.students || []).forEach(function (st) {
+      const cleanCode = String(st.code || '').trim().toUpperCase().replace(/\s+/g, '');
+      if (!cleanCode) return;
+      out.push({
+        code_id: studentFileId(cleanCode),
+        tutor_display_name: displayName,
+        center_title: centerTitle,
+        slice_envelope: encryptJSON(buildStudentSlicePayload(store, st), cleanCode)
+      });
+    });
+    return out;
+  }
+
+  async function registerTutorAccount(opts) {
+    const cleanSlug = normalizeTutorSlug(opts && opts.slug);
+    if (!/^[a-z0-9][a-z0-9_-]{1,38}[a-z0-9]$/.test(cleanSlug)) {
+      return {
+        ok: false,
+        error: 'Mã lớp / Tên đăng nhập cần từ 3–40 ký tự chữ thường không dấu, số, gạch ngang (-) hoặc gạch dưới (_).'
+      };
+    }
+    const cleanPwd = String((opts && opts.password) || '').trim();
+    if (cleanPwd.length < 4) {
+      return { ok: false, error: 'Mật khẩu cần có ít nhất 4 ký tự.' };
+    }
+    const displayName = String((opts && opts.displayName) || '').trim() || cleanSlug;
+    const centerTitle = String((opts && opts.centerTitle) || '').trim() || ('Lớp Gia sư ' + displayName);
+    const hint = String((opts && opts.hint) || '').trim();
+    const includeSample = Boolean(opts && opts.includeSample);
+
+    const initialStore = createBlankTutorStore(displayName, centerTitle, includeSample);
+    const pwdHash = sha256(cleanPwd);
+    const vaultEnv = encryptJSON({ store: initialStore, auth: { hint: hint } }, pwdHash);
+    const pubMeta = buildPublicMetaPayload(initialStore);
+    const slices = buildCloudSlicesArray(initialStore);
+
+    const res = await callSupabaseRpc('et_register_tutor', {
+      p_slug: cleanSlug,
+      p_display_name: displayName,
+      p_pwd_hash: pwdHash,
+      p_pwd_hint: hint,
+      p_public_meta: pubMeta,
+      p_vault_envelope: vaultEnv,
+      p_slices: slices
+    });
+
+    if (!res || !res.ok) {
+      return { ok: false, error: (res && res.error) || 'Không thể đăng ký tài khoản. Vui lòng thử lại.' };
+    }
+
+    setActiveTutorSlug(cleanSlug);
+    try {
+      localStorage.setItem(storeKeyForSlug(cleanSlug), JSON.stringify(initialStore));
+    } catch (e) {}
+    saveAuthConfig(
+      {
+        passwordHash: pwdHash,
+        isDefault: false,
+        hint: hint,
+        updatedAt: new Date().toISOString()
+      },
+      cleanSlug
+    );
+    saveCloudAutoSync(true, res.synced_at || new Date().toISOString());
+    return { ok: true, slug: cleanSlug, store: initialStore, syncedAt: res.synced_at || new Date().toISOString() };
+  }
+
+  async function loginTutorAccount(rawSlug, plainPassword) {
+    const cleanSlug = normalizeTutorSlug(rawSlug);
+    if (!cleanSlug) {
+      return { ok: false, error: 'Vui lòng nhập Tên đăng nhập / Mã lớp Gia sư.' };
+    }
+    const cleanPwd = String(plainPassword || '');
+    const pwdHash = sha256(cleanPwd);
+
+    const res = await callSupabaseRpc('et_login_tutor', {
+      p_slug: cleanSlug,
+      p_pwd_hash: pwdHash
+    });
+
+    if (!res || !res.ok) {
+      return {
+        ok: false,
+        code: (res && res.code) || '',
+        hint: (res && res.hint) || '',
+        error: (res && res.error) || 'Đăng nhập thất bại.'
+      };
+    }
+
+    const decoded = decryptJSON(res.vault_envelope, pwdHash);
+    if (!decoded || !decoded.store || !Array.isArray(decoded.store.students)) {
+      return { ok: false, error: 'Không thể giải mã dữ liệu tài khoản. Vui lòng kiểm tra lại mật khẩu.' };
+    }
+
+    const cleanStore = migrateStore(decoded.store);
+    setActiveTutorSlug(cleanSlug);
+    try {
+      localStorage.setItem(storeKeyForSlug(cleanSlug), JSON.stringify(cleanStore));
+    } catch (e) {}
+    saveAuthConfig(
+      {
+        passwordHash: pwdHash,
+        isDefault: pwdHash === sha256('123456'),
+        hint: res.pwd_hint || (decoded.auth && decoded.auth.hint) || '',
+        updatedAt: res.updated_at || new Date().toISOString()
+      },
+      cleanSlug
+    );
+    saveCloudAutoSync(undefined, res.updated_at || new Date().toISOString());
+    return { ok: true, slug: cleanSlug, store: cleanStore, hint: res.pwd_hint || '' };
+  }
+
+  async function pushStoreToCloud(store) {
+    const activeSlug = getActiveTutorSlug();
+    if (isSupabaseConfigured() && activeSlug) {
+      const authCfg = getAuthConfig(activeSlug);
+      if (!authCfg || !authCfg.passwordHash) {
+        return { ok: false, error: 'Phiên đăng nhập chưa hợp lệ. Vui lòng đăng nhập lại.' };
+      }
+      const meta = (store && store.meta) || {};
+      const displayName = (meta.tutorProfile && meta.tutorProfile.displayName) || meta.tutorName || activeSlug;
+      const pubMeta = buildPublicMetaPayload(store);
+      const vaultEnv = encryptJSON({ store: store, auth: { hint: authCfg.hint || '' } }, authCfg.passwordHash);
+      const slices = buildCloudSlicesArray(store);
+
+      const res = await callSupabaseRpc('et_sync_tutor_data', {
+        p_slug: activeSlug,
+        p_pwd_hash: authCfg.passwordHash,
+        p_display_name: displayName,
+        p_pwd_hint: authCfg.hint || '',
+        p_public_meta: pubMeta,
+        p_vault_envelope: vaultEnv,
+        p_slices: slices
+      });
+      if (!res || !res.ok) {
+        return { ok: false, error: (res && res.error) || 'Lỗi đồng bộ dữ liệu lên đám mây.' };
+      }
+      const syncedIso = res.synced_at || new Date().toISOString();
+      saveCloudAutoSync(undefined, syncedIso);
+      return { ok: true, syncedAt: syncedIso, slug: activeSlug };
+    }
+    return pushStoreToGitHub(store);
+  }
+
+  async function changeTutorPasswordCloud(currentPassword, newPassword, newHint, currentStore) {
+    const activeSlug = getActiveTutorSlug();
+    if (!isSupabaseConfigured() || !activeSlug) {
+      return updateTutorPassword(currentPassword, newPassword, newHint, activeSlug);
+    }
+    const cleanNew = String(newPassword || '').trim();
+    if (cleanNew.length < 4) {
+      return { ok: false, error: 'Mật khẩu mới cần có ít nhất 4 ký tự.' };
+    }
+    const oldHash = sha256(String(currentPassword || ''));
+    const newHash = sha256(cleanNew);
+    const cleanHint = String(newHint || '').trim();
+    const newVaultEnv = encryptJSON({ store: currentStore, auth: { hint: cleanHint } }, newHash);
+
+    const res = await callSupabaseRpc('et_change_tutor_password', {
+      p_slug: activeSlug,
+      p_old_pwd_hash: oldHash,
+      p_new_pwd_hash: newHash,
+      p_new_hint: cleanHint,
+      p_new_vault_envelope: newVaultEnv
+    });
+    if (!res || !res.ok) {
+      return { ok: false, error: (res && res.error) || 'Không thể đổi mật khẩu trên đám mây.' };
+    }
+    saveAuthConfig(
+      {
+        passwordHash: newHash,
+        isDefault: false,
+        hint: cleanHint,
+        updatedAt: res.updated_at || new Date().toISOString()
+      },
+      activeSlug
+    );
+    return { ok: true };
+  }
+
+  async function fetchPublicClassroom(rawSlug) {
+    const cleanSlug = normalizeTutorSlug(rawSlug);
+    if (!cleanSlug || !isSupabaseConfigured()) return null;
+    const res = await callSupabaseRpc('et_get_public_classroom', { p_slug: cleanSlug });
+    if (!res || !res.ok) return null;
+    return res;
+  }
+
+  async function lookupStudentMultiTenant(rawCode, optionalTutorSlug) {
+    const normCode = String(rawCode || '').trim().toUpperCase().replace(/\s+/g, '');
+    if (!normCode) return { ok: true, matches: [] };
+    const fid = studentFileId(normCode);
+    const cleanSlug = optionalTutorSlug ? normalizeTutorSlug(optionalTutorSlug) : '';
+
+    if (isSupabaseConfigured()) {
+      const res = await callSupabaseRpc('et_lookup_student', {
+        p_code_id: fid,
+        p_tutor_slug: cleanSlug || null
+      });
+      if (res && res.ok && Array.isArray(res.matches) && res.matches.length > 0) {
+        const decrypted = [];
+        res.matches.forEach(function (m) {
+          const slice = decryptJSON(m.slice_envelope, normCode);
+          if (slice && slice.student) {
+            decrypted.push({
+              tutorSlug: m.tutor_slug,
+              tutorDisplayName: m.tutor_display_name || (m.public_meta && m.public_meta.tutorName) || m.tutor_slug,
+              centerTitle: m.center_title || (m.public_meta && m.public_meta.centerTitle) || 'Lớp Gia sư',
+              publicMeta: m.public_meta || null,
+              slice: slice
+            });
+          }
+        });
+        if (decrypted.length > 0) {
+          return { ok: true, matches: decrypted };
+        }
+      }
+    }
+
+    // Fallback đọc kho GitHub cloud-data cũ nếu phụ huynh mở link cũ hoặc chưa chuyển dữ liệu
+    if (!cleanSlug || cleanSlug === 'ngoc132') {
+      const legacySlice = await fetchStudentFromCloudByCode(normCode);
+      if (legacySlice && legacySlice.student) {
+        return {
+          ok: true,
+          matches: [
+            {
+              tutorSlug: 'ngoc132',
+              tutorDisplayName: (legacySlice.meta && legacySlice.meta.tutorName) || 'Gia sư Toán & KHTN',
+              centerTitle: (legacySlice.meta && legacySlice.meta.centerTitle) || 'Hệ Thống Theo Dõi Tiến Độ Học Tập',
+              publicMeta: legacySlice.meta || null,
+              slice: legacySlice
+            }
+          ]
+        };
+      }
+    }
+
+    return { ok: true, matches: [] };
+  }
+
+  async function refreshActiveTutorFromCloud(currentStore) {
+    const activeSlug = getActiveTutorSlug();
+    if (!activeSlug || !isSupabaseConfigured()) return null;
+    const authCfg = getAuthConfig(activeSlug);
+    if (!authCfg || !authCfg.passwordHash) return null;
+
+    const res = await callSupabaseRpc('et_login_tutor', {
+      p_slug: activeSlug,
+      p_pwd_hash: authCfg.passwordHash
+    });
+    if (!res || !res.ok || !res.vault_envelope) return null;
+    const decoded = decryptJSON(res.vault_envelope, authCfg.passwordHash);
+    if (!decoded || !decoded.store || !Array.isArray(decoded.store.students)) return null;
+    const cloudStore = migrateStore(decoded.store);
+    const cloudTs = String((cloudStore.meta && cloudStore.meta.updatedAt) || '');
+    const localTs = String((currentStore && currentStore.meta && currentStore.meta.updatedAt) || '');
+    if (cloudTs && (!localTs || cloudTs > localTs)) {
+      try {
+        localStorage.setItem(storeKeyForSlug(activeSlug), JSON.stringify(cloudStore));
+      } catch (e) {}
+      return cloudStore;
+    }
+    return null;
+  }
+
   global.EduTrackData = {
     STORAGE_KEY,
+    SUPABASE_CONFIG,
     STEM_GAP_PRESETS,
     VIETQR_BANKS,
     DEFAULT_GH_REPO,
     DEFAULT_TUTOR_PROFILE,
     sha256,
+    normalizeTutorSlug,
+    getActiveTutorSlug,
+    setActiveTutorSlug,
+    hasLegacyLocalStore,
+    readLegacyLocalStore,
+    createBlankTutorStore,
     createDefaultData,
     loadStore,
     saveStore,
     resetToSampleData,
     getAuthConfig,
+    saveAuthConfig,
     verifyTutorPassword,
     updateTutorPassword,
     setCustomPasswordDirectly,
     onAfterSave: null,
+    isSupabaseConfigured,
     getCloudConfig,
     getCloudToken,
     setCloudToken,
@@ -1199,6 +1640,13 @@
     decryptJSON,
     buildPublicMetaPayload,
     buildStudentSlicePayload,
+    registerTutorAccount,
+    loginTutorAccount,
+    pushStoreToCloud,
+    changeTutorPasswordCloud,
+    fetchPublicClassroom,
+    lookupStudentMultiTenant,
+    refreshActiveTutorFromCloud,
     fetchCloudJsonFile,
     fetchStudentFromCloudByCode,
     fetchAndUnlockTutorVault,
