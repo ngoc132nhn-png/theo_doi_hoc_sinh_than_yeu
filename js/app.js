@@ -114,41 +114,279 @@
     }
   }
 
+  function getEffectiveTutorProfile() {
+    const def = (Data.DEFAULT_TUTOR_PROFILE) || {};
+    const localProf = (store.meta && store.meta.tutorProfile) || {};
+    const cloudProf = (!state.tutorUnlocked && publicMetaOverride && publicMetaOverride.tutorProfile) || {};
+    const base = Object.assign({}, def, localProf, cloudProf);
+    ['stats', 'achievements', 'experiences', 'commitments'].forEach(function (k) {
+      if (!Array.isArray(base[k]) || base[k].length === 0) {
+        base[k] = Array.isArray(def[k]) ? def[k] : [];
+      }
+    });
+    return base;
+  }
+
+  function sanitizeHttpUrl(rawUrl) {
+    const s = String(rawUrl || '').trim();
+    if (!s) return '';
+    if (/^(javascript|data|vbscript):/i.test(s)) return '';
+    if (/^https?:\/\//i.test(s)) return s;
+    return 'https://' + s.replace(/^\/+/, '');
+  }
+
+  function splitTitleAndDesc(line) {
+    const txt = String(line || '').trim();
+    const idx = txt.indexOf('|');
+    if (idx !== -1) {
+      return {
+        title: txt.slice(0, idx).trim(),
+        desc: txt.slice(idx + 1).trim()
+      };
+    }
+    return { title: txt, desc: '' };
+  }
+
+  function renderPublicTutorShowcase(forceShow) {
+    const container = $('public-tutor-showcase');
+    if (!container) return;
+    const prof = getEffectiveTutorProfile();
+    const shouldShow = Boolean(forceShow) || prof.showPublicProfile !== false;
+    container.classList.toggle('hidden', !shouldShow);
+    if (!shouldShow) {
+      container.innerHTML = '';
+      return;
+    }
+
+    const displayName = prof.displayName || (store.meta && store.meta.tutorName) || 'Gia sư Toán & KHTN';
+    const phoneDisplay = String(prof.phone || (store.meta && store.meta.tutorPhone) || '').trim();
+    const phoneDigits = phoneDisplay.replace(/[^0-9+]/g, '');
+    const zaloDigits = String(prof.zalo || phoneDisplay || '').replace(/[^0-9]/g, '');
+    const fbUrl = sanitizeHttpUrl(prof.facebookUrl);
+    const emailClean = String(prof.email || '').trim();
+
+    const initials = displayName
+      .split(/\s+/)
+      .slice(-2)
+      .map(function (w) { return w.charAt(0).toUpperCase(); })
+      .join('');
+
+    const avatarHtml = prof.avatarDataUrl
+      ? '<img class="tutor-avatar-lg" src="' + esc(prof.avatarDataUrl) + '" alt="' + esc(displayName) + '" />'
+      : '<div class="tutor-avatar-lg">' + esc(initials || 'GS') + '</div>';
+
+    const ctaParts = [];
+    if (zaloDigits) {
+      ctaParts.push(
+        '<a class="btn btn-sm btn-cta-zalo" href="https://zalo.me/' + esc(zaloDigits) + '" target="_blank" rel="noopener noreferrer">💬 Nhắn Zalo tư vấn</a>'
+      );
+    }
+    if (phoneDigits) {
+      ctaParts.push(
+        '<a class="btn btn-sm btn-emerald" href="tel:' + esc(phoneDigits) + '">📞 Gọi: ' + esc(phoneDisplay) + '</a>'
+      );
+    }
+    if (fbUrl) {
+      ctaParts.push(
+        '<a class="btn btn-sm btn-cta-light" href="' + esc(fbUrl) + '" target="_blank" rel="noopener noreferrer">🌐 Facebook Gia sư</a>'
+      );
+    }
+    if (emailClean && emailClean.indexOf('@') !== -1) {
+      ctaParts.push(
+        '<a class="btn btn-sm btn-cta-light" href="mailto:' + esc(emailClean) + '">✉️ ' + esc(emailClean) + '</a>'
+      );
+    }
+
+    const statsHtml = (prof.stats || [])
+      .slice(0, 4)
+      .map(function (st) {
+        return (
+          '<div class="tutor-stat-card">' +
+          '<div class="tutor-stat-val">' + esc(st.value || '') + '</div>' +
+          '<div class="tutor-stat-lbl">' + esc(st.label || '') + '</div>' +
+          '</div>'
+        );
+      })
+      .join('');
+
+    const achHtml = (prof.achievements || [])
+      .map(function (line) {
+        return (
+          '<li class="achievement-item">' +
+          '<span class="ach-icon">✔</span>' +
+          '<span>' + esc(line) + '</span>' +
+          '</li>'
+        );
+      })
+      .join('');
+
+    const expHtml = (prof.experiences || [])
+      .map(function (line) {
+        const parts = splitTitleAndDesc(line);
+        return (
+          '<div class="exp-item">' +
+          '<div class="exp-title">' + esc(parts.title) + '</div>' +
+          (parts.desc ? '<p class="exp-desc">' + esc(parts.desc) + '</p>' : '') +
+          '</div>'
+        );
+      })
+      .join('');
+
+    const commitHtml = (prof.commitments || [])
+      .map(function (line) {
+        const parts = splitTitleAndDesc(line);
+        return (
+          '<div class="commitment-card">' +
+          '<strong>🤝 ' + esc(parts.title) + '</strong>' +
+          (parts.desc ? '<p>' + esc(parts.desc) + '</p>' : '') +
+          '</div>'
+        );
+      })
+      .join('');
+
+    container.innerHTML =
+      '<div class="tutor-profile-card">' +
+      '<div class="tutor-hero-banner">' +
+      '<div class="tutor-avatar-frame">' +
+      avatarHtml +
+      '<span class="tutor-verified-pill">✓ Gia sư tận tâm</span>' +
+      '</div>' +
+      '<div class="tutor-hero-info">' +
+      '<span class="tutor-hero-eyebrow">HỒ SƠ &amp; UY TÍN GIA SƯ</span>' +
+      '<h2 class="tutor-hero-name">' + esc(displayName) + '</h2>' +
+      (prof.headline ? '<p class="tutor-hero-headline">' + esc(prof.headline) + '</p>' : '') +
+      '<div class="tutor-hero-tags">' +
+      (prof.education ? '<span class="tutor-hero-tag">🎓 ' + esc(prof.education) + '</span>' : '') +
+      (prof.subjectsText ? '<span class="tutor-hero-tag">📘 ' + esc(prof.subjectsText) + '</span>' : '') +
+      '</div>' +
+      (ctaParts.length > 0 ? '<div class="tutor-hero-ctas">' + ctaParts.join('') + '</div>' : '') +
+      '</div>' +
+      '</div>' +
+
+      '<div class="tutor-showcase-body">' +
+      (prof.bio ? '<blockquote class="tutor-bio-quote">“' + esc(prof.bio) + '”</blockquote>' : '') +
+      (statsHtml ? '<div class="tutor-stats-grid">' + statsHtml + '</div>' : '') +
+
+      '<div class="tutor-cred-grid">' +
+      '<div class="tutor-cred-panel">' +
+      '<h3 class="tutor-cred-title">🏅 Thành tích &amp; Kết quả học sinh</h3>' +
+      '<ul class="achievement-list">' + achHtml + '</ul>' +
+      '</div>' +
+      '<div class="tutor-cred-panel">' +
+      '<h3 class="tutor-cred-title">📚 Kinh nghiệm giảng dạy</h3>' +
+      '<div class="exp-timeline">' + expHtml + '</div>' +
+      '</div>' +
+      '</div>' +
+
+      (commitHtml
+        ? '<h3 class="tutor-cred-title" style="margin-bottom:12px">🛡️ Phương pháp &amp; Cam kết đồng hành cùng Phụ huynh</h3>' +
+          '<div class="tutor-commitments-grid">' + commitHtml + '</div>'
+        : '') +
+
+      '<div class="tutor-contact-strip">' +
+      '<div class="tutor-contact-meta">' +
+      '<strong>📞 Liên hệ trao đổi học tập &amp; đăng ký học thử cùng Gia sư</strong>' +
+      (prof.teachingMode ? '<span>🖥️ Hình thức: ' + esc(prof.teachingMode) + '</span>' : '') +
+      (prof.locationText ? '<span>📍 Khu vực / Lịch: ' + esc(prof.locationText) + '</span>' : '') +
+      (phoneDisplay ? '<span>📱 SĐT / Zalo: <strong>' + esc(phoneDisplay) + '</strong></span>' : '') +
+      '</div>' +
+      '<div class="toolbar-btns">' +
+      (zaloDigits
+        ? '<a class="btn btn-primary btn-sm" href="https://zalo.me/' + esc(zaloDigits) + '" target="_blank" rel="noopener noreferrer">💬 Nhắn Zalo ngay</a>'
+        : '') +
+      (phoneDigits
+        ? '<a class="btn btn-emerald btn-sm" href="tel:' + esc(phoneDigits) + '">📞 Gọi điện tư vấn</a>'
+        : '') +
+      '</div>' +
+      '</div>' +
+      '</div>' +
+      '</div>';
+  }
+
+  function renderReportTutorContactCard() {
+    const box = $('report-tutor-contact-card');
+    if (!box) return;
+    const prof = getEffectiveTutorProfile();
+    const displayName = prof.displayName || (store.meta && store.meta.tutorName) || 'Gia sư phụ trách';
+    const phoneDisplay = String(prof.phone || (store.meta && store.meta.tutorPhone) || '').trim();
+    const phoneDigits = phoneDisplay.replace(/[^0-9+]/g, '');
+    const zaloDigits = String(prof.zalo || phoneDisplay || '').replace(/[^0-9]/g, '');
+
+    const avatarMini = prof.avatarDataUrl
+      ? '<img src="' + esc(prof.avatarDataUrl) + '" alt="' + esc(displayName) + '" style="width:54px;height:54px;border-radius:14px;object-fit:cover;border:2px solid #93c5fd" />'
+      : '<div style="width:54px;height:54px;border-radius:14px;background:#eff6ff;border:2px solid #93c5fd;display:flex;align-items:center;justify-content:center;font-size:1.5rem">👨‍🏫</div>';
+
+    box.innerHTML =
+      '<div class="report-tutor-mini">' +
+      '<div class="report-tutor-mini-left">' +
+      avatarMini +
+      '<div>' +
+      '<span class="section-eyebrow" style="margin:0">GIA SƯ PHỤ TRÁCH</span>' +
+      '<strong style="font-size:1rem;color:#0f172a">' + esc(displayName) + '</strong>' +
+      '<div class="helper-tiny" style="margin:2px 0 0">' + esc(prof.headline || prof.teachingMode || '') + '</div>' +
+      '</div>' +
+      '</div>' +
+      '<div class="toolbar-btns">' +
+      (zaloDigits
+        ? '<a class="btn btn-primary btn-sm" href="https://zalo.me/' + esc(zaloDigits) + '" target="_blank" rel="noopener noreferrer">💬 Nhắn Zalo trao đổi</a>'
+        : '') +
+      (phoneDigits
+        ? '<a class="btn btn-emerald btn-sm" href="tel:' + esc(phoneDigits) + '">📞 ' + esc(phoneDisplay) + '</a>'
+        : '') +
+      '<button type="button" class="btn btn-outline btn-sm" data-open-full-bio="1">👨‍🏫 Xem Hồ sơ &amp; Thành tích</button>' +
+      '</div>' +
+      '</div>';
+  }
+
+  function jumpToTutorBioPage() {
+    state.mode = 'parent';
+    syncBrandAndNav();
+    $('parent-report-container').classList.add('hidden');
+    $('parent-lookup-wrapper').classList.remove('hidden');
+    renderParentLanding();
+    renderPublicTutorShowcase(true);
+    setTimeout(function () {
+      const target = $('public-tutor-showcase');
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
+  }
+
   // ==================== CỔNG TRA CỨU PHỤ HUYNH ====================
   function renderParentLanding() {
     const demoBox = $('demo-codes-box');
     const chipsContainer = $('demo-code-chips');
-    if (!demoBox || !chipsContainer) return;
+    if (demoBox && chipsContainer) {
+      const shouldShowDemo =
+        !IS_READONLY_PARENT &&
+        Boolean(
+          (publicMetaOverride ? publicMetaOverride.showDemoCodesOnLanding : store.meta && store.meta.showDemoCodesOnLanding)
+        );
 
-    const shouldShowDemo =
-      !IS_READONLY_PARENT &&
-      Boolean(
-        (publicMetaOverride ? publicMetaOverride.showDemoCodesOnLanding : store.meta && store.meta.showDemoCodesOnLanding)
-      );
+      const chipsList =
+        publicMetaOverride && Array.isArray(publicMetaOverride.demoChips)
+          ? publicMetaOverride.demoChips
+          : store.students.slice(0, 6);
 
-    const chipsList =
-      publicMetaOverride && Array.isArray(publicMetaOverride.demoChips)
-        ? publicMetaOverride.demoChips
-        : store.students.slice(0, 6);
-
-    demoBox.classList.toggle('hidden', !shouldShowDemo || chipsList.length === 0);
-    if (shouldShowDemo && chipsList.length > 0) {
-      chipsContainer.innerHTML = chipsList
-        .map(function (st) {
-          return (
-            '<button type="button" class="demo-chip" data-demo-code="' +
-            esc(st.code) +
-            '">' +
-            esc(st.code) +
-            ' — ' +
-            esc(st.name) +
-            ' (' +
-            esc(st.subject) +
-            ')</button>'
-          );
-        })
-        .join('');
+      demoBox.classList.toggle('hidden', !shouldShowDemo || chipsList.length === 0);
+      if (shouldShowDemo && chipsList.length > 0) {
+        chipsContainer.innerHTML = chipsList
+          .map(function (st) {
+            return (
+              '<button type="button" class="demo-chip" data-demo-code="' +
+              esc(st.code) +
+              '">' +
+              esc(st.code) +
+              ' — ' +
+              esc(st.name) +
+              ' (' +
+              esc(st.subject) +
+              ')</button>'
+            );
+          })
+          .join('');
+      }
     }
+    renderPublicTutorShowcase(false);
   }
 
   function mergeStudentSliceIntoStore(slice) {
@@ -159,7 +397,8 @@
         centerTitle: slice.meta.centerTitle || (store.meta && store.meta.centerTitle),
         tutorName: slice.meta.tutorName || (store.meta && store.meta.tutorName),
         tutorPhone: slice.meta.tutorPhone !== undefined ? slice.meta.tutorPhone : (store.meta && store.meta.tutorPhone),
-        bankInfo: slice.meta.bankInfo || (store.meta && store.meta.bankInfo)
+        bankInfo: slice.meta.bankInfo || (store.meta && store.meta.bankInfo),
+        tutorProfile: slice.meta.tutorProfile || (store.meta && store.meta.tutorProfile)
       });
     }
     const existingIdx = (store.students || []).findIndex(function (s) {
@@ -675,6 +914,8 @@
         '</tbody></table>';
     }
 
+    renderReportTutorContactCard();
+
     const meta = store.meta || {};
     $('report-footer-contact').textContent =
       'Phiếu đánh giá được tổng hợp từ dữ liệu học tập thực tế • ' +
@@ -845,7 +1086,7 @@
     document.querySelectorAll('.tutor-tab-btn').forEach(function (btn) {
       btn.classList.toggle('active', btn.getAttribute('data-tab') === tabName);
     });
-    ['students', 'calendar', 'sessions', 'tests', 'evaluations', 'settings'].forEach(function (t) {
+    ['students', 'calendar', 'sessions', 'tests', 'evaluations', 'profile', 'settings'].forEach(function (t) {
       const panel = $('tutor-panel-' + t);
       if (panel) panel.classList.toggle('hidden', t !== tabName);
     });
@@ -855,7 +1096,48 @@
     if (tabName === 'sessions') renderTutorSessionsTab();
     if (tabName === 'tests') renderTutorTestsTab();
     if (tabName === 'evaluations') renderTutorEvaluationsTab();
+    if (tabName === 'profile') renderTutorProfileTab();
     if (tabName === 'settings') renderTutorSettingsTab();
+  }
+
+  function renderTutorProfileTab() {
+    const prof = getEffectiveTutorProfile();
+    const meta = store.meta || {};
+
+    if ($('prof-show-public')) $('prof-show-public').checked = prof.showPublicProfile !== false;
+    if ($('prof-display-name')) $('prof-display-name').value = prof.displayName || meta.tutorName || '';
+    if ($('prof-center-title')) $('prof-center-title').value = meta.centerTitle || '';
+    if ($('prof-headline')) $('prof-headline').value = prof.headline || '';
+    if ($('prof-education')) $('prof-education').value = prof.education || '';
+    if ($('prof-subjects')) $('prof-subjects').value = prof.subjectsText || '';
+    if ($('prof-phone')) $('prof-phone').value = prof.phone || meta.tutorPhone || '';
+    if ($('prof-zalo')) $('prof-zalo').value = prof.zalo || '';
+    if ($('prof-facebook')) $('prof-facebook').value = prof.facebookUrl || '';
+    if ($('prof-email')) $('prof-email').value = prof.email || '';
+    if ($('prof-teaching-mode')) $('prof-teaching-mode').value = prof.teachingMode || '';
+    if ($('prof-location')) $('prof-location').value = prof.locationText || '';
+    if ($('prof-bio')) $('prof-bio').value = prof.bio || '';
+
+    const statsArr = Array.isArray(prof.stats) ? prof.stats : [];
+    for (let i = 1; i <= 4; i++) {
+      const sObj = statsArr[i - 1] || { value: '', label: '' };
+      if ($('prof-stat-' + i + '-val')) $('prof-stat-' + i + '-val').value = sObj.value || '';
+      if ($('prof-stat-' + i + '-lbl')) $('prof-stat-' + i + '-lbl').value = sObj.label || '';
+    }
+
+    if ($('prof-achievements')) $('prof-achievements').value = (prof.achievements || []).join('\n');
+    if ($('prof-experiences')) $('prof-experiences').value = (prof.experiences || []).join('\n');
+    if ($('prof-commitments')) $('prof-commitments').value = (prof.commitments || []).join('\n');
+
+    const prevBox = $('prof-avatar-preview');
+    if (prevBox) {
+      prevBox.innerHTML = prof.avatarDataUrl
+        ? '<img src="' + esc(prof.avatarDataUrl) + '" alt="Avatar" />'
+        : '👨‍🏫';
+    }
+    if ($('btn-remove-tutor-avatar')) {
+      $('btn-remove-tutor-avatar').classList.toggle('hidden', !prof.avatarDataUrl);
+    }
   }
 
   function renderTutorPortal() {
@@ -1591,6 +1873,7 @@
       'window.EduTrackData = {\n' +
       '  STEM_GAP_PRESETS: ' + JSON.stringify(Data.STEM_GAP_PRESETS) + ',\n' +
       '  VIETQR_BANKS: ' + JSON.stringify(Data.VIETQR_BANKS || []) + ',\n' +
+      '  DEFAULT_TUTOR_PROFILE: ' + JSON.stringify(Data.DEFAULT_TUTOR_PROFILE || {}) + ',\n' +
       '  loadStore: function(){ return JSON.parse(JSON.stringify(window.__EDUTRACK_EMBEDDED_DATA__)); },\n' +
       '  saveStore: function(){},\n' +
       '  getAuthConfig: function(){ return { isDefault: false }; },\n' +
@@ -2111,7 +2394,16 @@
       }
     });
 
+    if ($('btn-nav-tutor-bio')) {
+      $('btn-nav-tutor-bio').addEventListener('click', jumpToTutorBioPage);
+    }
+
     document.addEventListener('click', function (e) {
+      const bioBtn = e.target.closest('[data-open-full-bio]');
+      if (bioBtn) {
+        jumpToTutorBioPage();
+        return;
+      }
       const cpBtn = e.target.closest('[data-copy-text]');
       if (!cpBtn) return;
       const txt = cpBtn.getAttribute('data-copy-text');
@@ -3106,6 +3398,122 @@
       }
     });
 
+    if ($('btn-preview-tutor-bio')) {
+      $('btn-preview-tutor-bio').addEventListener('click', jumpToTutorBioPage);
+    }
+
+    if ($('input-upload-tutor-avatar')) {
+      $('input-upload-tutor-avatar').addEventListener('change', function (e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          const img = new Image();
+          img.onload = function () {
+            const maxDim = 320;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+              } else {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+
+            store.meta = store.meta || {};
+            store.meta.tutorProfile = Object.assign({}, getEffectiveTutorProfile(), { avatarDataUrl: dataUrl });
+            publicMetaOverride = null;
+            Data.saveStore(store);
+            renderTutorProfileTab();
+            renderPublicTutorShowcase(false);
+            showToast('Đã tải lên ảnh đại diện Gia sư!');
+          };
+          img.src = String(ev.target.result || '');
+        };
+        reader.readAsDataURL(file);
+        e.target.value = '';
+      });
+    }
+
+    if ($('btn-remove-tutor-avatar')) {
+      $('btn-remove-tutor-avatar').addEventListener('click', function () {
+        store.meta = store.meta || {};
+        store.meta.tutorProfile = Object.assign({}, getEffectiveTutorProfile(), { avatarDataUrl: '' });
+        publicMetaOverride = null;
+        Data.saveStore(store);
+        renderTutorProfileTab();
+        renderPublicTutorShowcase(false);
+        showToast('Đã gỡ ảnh đại diện Gia sư.');
+      });
+    }
+
+    if ($('form-full-tutor-profile')) {
+      $('form-full-tutor-profile').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const prevProf = getEffectiveTutorProfile();
+        const parseLines = function (id) {
+          const el = $(id);
+          return el
+            ? el.value
+                .split(/\r?\n/)
+                .map(function (l) { return l.trim(); })
+                .filter(Boolean)
+            : [];
+        };
+
+        const statsArr = [];
+        for (let i = 1; i <= 4; i++) {
+          const v = $('prof-stat-' + i + '-val') ? $('prof-stat-' + i + '-val').value.trim() : '';
+          const l = $('prof-stat-' + i + '-lbl') ? $('prof-stat-' + i + '-lbl').value.trim() : '';
+          if (v || l) statsArr.push({ value: v, label: l });
+        }
+
+        const nextProf = {
+          showPublicProfile: $('prof-show-public') ? $('prof-show-public').checked : true,
+          avatarDataUrl: prevProf.avatarDataUrl || '',
+          displayName: $('prof-display-name').value.trim(),
+          headline: $('prof-headline').value.trim(),
+          education: $('prof-education').value.trim(),
+          subjectsText: $('prof-subjects').value.trim(),
+          teachingMode: $('prof-teaching-mode').value.trim(),
+          locationText: $('prof-location').value.trim(),
+          phone: $('prof-phone').value.trim(),
+          zalo: $('prof-zalo').value.trim(),
+          facebookUrl: $('prof-facebook').value.trim(),
+          email: $('prof-email').value.trim(),
+          bio: $('prof-bio').value.trim(),
+          stats: statsArr,
+          achievements: parseLines('prof-achievements'),
+          experiences: parseLines('prof-experiences'),
+          commitments: parseLines('prof-commitments')
+        };
+
+        store.meta = store.meta || {};
+        store.meta.tutorProfile = nextProf;
+        store.meta.tutorName = nextProf.displayName;
+        store.meta.tutorPhone = nextProf.phone;
+        if ($('prof-center-title').value.trim()) {
+          store.meta.centerTitle = $('prof-center-title').value.trim();
+        }
+        publicMetaOverride = null;
+        Data.saveStore(store);
+        syncBrandAndNav();
+        renderPublicTutorShowcase(false);
+        showToast('✅ Đã lưu Hồ sơ & Uy tín Gia sư! Trang giới thiệu đã được cập nhật.');
+      });
+    }
+
     $('form-tutor-profile').addEventListener('submit', function (e) {
       e.preventDefault();
       store.meta = store.meta || {};
@@ -3113,6 +3521,11 @@
       store.meta.tutorName = $('meta-tutor-name').value.trim();
       store.meta.tutorPhone = $('meta-tutor-phone').value.trim();
       store.meta.showDemoCodesOnLanding = $('meta-show-demo').checked;
+      store.meta.tutorProfile = Object.assign({}, getEffectiveTutorProfile(), {
+        displayName: store.meta.tutorName || getEffectiveTutorProfile().displayName,
+        phone: store.meta.tutorPhone || getEffectiveTutorProfile().phone
+      });
+      publicMetaOverride = null;
       Data.saveStore(store);
       syncBrandAndNav();
       renderParentLanding();

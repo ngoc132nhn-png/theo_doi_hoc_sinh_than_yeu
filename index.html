@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=1798649062" />
+  <link rel="stylesheet" href="css/styles.css?v=1798649653" />
 </head>
 <body>
   <!-- Thanh điều hướng trên cùng -->
@@ -30,6 +30,10 @@
         <button type="button" class="nav-pill active" id="btn-switch-parent">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
           <span>Phụ huynh tra cứu</span>
+        </button>
+        <button type="button" class="nav-pill" id="btn-nav-tutor-bio">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span>Hồ sơ Gia sư</span>
         </button>
         <button type="button" class="nav-pill" id="btn-switch-tutor">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
@@ -103,6 +107,9 @@
             </div>
           </div>
         </div>
+
+        <!-- HỒ SƠ, THÀNH TÍCH, KINH NGHIỆM & LIÊN HỆ GIA SƯ -->
+        <div id="public-tutor-showcase" class="tutor-showcase-wrap no-print"></div>
       </div>
 
       <!-- Khung Báo cáo chi tiết Học sinh (Hiển thị sau khi nhập đúng Mã học sinh) -->
@@ -252,6 +259,8 @@
           </div>
         </div>
 
+        <div id="report-tutor-contact-card" class="card section-card no-print"></div>
+
         <footer class="report-footer">
           <p id="report-footer-contact"></p>
         </footer>
@@ -310,6 +319,9 @@
           </button>
           <button type="button" class="tutor-tab-btn" data-tab="evaluations">
             🏆 Đánh giá Tháng &amp; Lỗ hổng KT
+          </button>
+          <button type="button" class="tutor-tab-btn" data-tab="profile">
+            👨‍🏫 Hồ sơ Gia sư
           </button>
           <button type="button" class="tutor-tab-btn" data-tab="settings">
             ⚙️ Mật khẩu &amp; Dữ liệu
@@ -735,6 +747,161 @@
           </div>
         </div>
 
+        <!-- TAB HỒ SƠ & UY TÍN GIA SƯ (GIỚI THIỆU VỚI PHỤ HUYNH) -->
+        <div id="tutor-panel-profile" class="tutor-panel hidden">
+          <div class="card">
+            <div class="flex-between" style="margin-bottom:16px">
+              <div>
+                <span class="section-eyebrow">XÂY DỰNG NIỀM TIN VỚI PHỤ HUYNH</span>
+                <h2 class="card-form-title mb-0">Hồ sơ, Thành tích, Kinh nghiệm &amp; Thông tin Liên hệ Gia sư</h2>
+              </div>
+              <div class="toolbar-btns">
+                <button type="button" class="btn btn-outline btn-sm" id="btn-preview-tutor-bio">
+                  👁️ Xem trang Giới thiệu
+                </button>
+              </div>
+            </div>
+
+            <form id="form-full-tutor-profile">
+              <label class="checkbox-row" style="margin-bottom:16px;padding:10px 14px;background:#eff6ff;border-radius:10px;border:1px solid #bfdbfe">
+                <input type="checkbox" id="prof-show-public" checked />
+                <span><strong>Hiển thị Hồ sơ &amp; Giới thiệu Gia sư trên trang chủ Phụ huynh</strong> (giúp phụ huynh nắm rõ chuyên môn, thành tích và liên hệ nhanh qua Zalo/SĐT)</span>
+              </label>
+
+              <div class="admin-split-grid">
+                <div class="subcard">
+                  <h3 class="card-form-title">1. Ảnh đại diện &amp; Thông tin Liên hệ</h3>
+
+                  <div class="prof-avatar-editor">
+                    <div id="prof-avatar-preview" class="prof-avatar-circle">👨‍🏫</div>
+                    <div>
+                      <div class="toolbar-btns">
+                        <label class="btn btn-outline btn-sm file-btn-label">
+                          📷 Tải ảnh chân dung Gia sư
+                          <input type="file" id="input-upload-tutor-avatar" accept="image/*" hidden />
+                        </label>
+                        <button type="button" class="btn btn-danger-outline btn-xs hidden" id="btn-remove-tutor-avatar">
+                          Xóa ảnh
+                        </button>
+                      </div>
+                      <span class="helper-tiny">Ảnh sẽ tự động căn chỉnh gọn nét để tải nhanh trên điện thoại phụ huynh.</span>
+                    </div>
+                  </div>
+
+                  <div class="form-row-2 mt-12">
+                    <div class="form-group">
+                      <label for="prof-display-name">Họ tên / Danh xưng Gia sư *</label>
+                      <input type="text" id="prof-display-name" placeholder="VD: Thầy Nguyễn Minh — Gia sư KHTN" required />
+                    </div>
+                    <div class="form-group">
+                      <label for="prof-center-title">Tên Lớp / Tiêu đề hệ thống Web</label>
+                      <input type="text" id="prof-center-title" placeholder="VD: Lớp Toán & KHTN Thầy Minh" />
+                    </div>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="prof-headline">Khẩu hiệu / Chuyên môn nổi bật</label>
+                    <input type="text" id="prof-headline" placeholder="VD: Chuyên kèm Toán - Lý - Hóa THCS & THPT • Lấy gốc & Bứt phá 8.5+" />
+                  </div>
+
+                  <div class="form-group">
+                    <label for="prof-education">Học vấn / Trường Đại học / Bằng cấp</label>
+                    <input type="text" id="prof-education" placeholder="VD: Đại học Bách Khoa / Đại học Sư phạm — Chuyên ngành..." />
+                  </div>
+
+                  <div class="form-group">
+                    <label for="prof-subjects">Môn học &amp; Khối lớp nhận dạy</label>
+                    <input type="text" id="prof-subjects" placeholder="VD: Toán, Vật Lý, Hóa Học, KHTN (Lớp 6 – 12, Ôn thi vào 10 & Tốt nghiệp THPT)" />
+                  </div>
+
+                  <div class="form-row-2">
+                    <div class="form-group">
+                      <label for="prof-phone">Số điện thoại liên hệ</label>
+                      <input type="text" id="prof-phone" placeholder="VD: 0901 234 567" />
+                    </div>
+                    <div class="form-group">
+                      <label for="prof-zalo">Số Zalo (để tạo nút Nhắn Zalo 1 chạm)</label>
+                      <input type="text" id="prof-zalo" placeholder="VD: 0901234567" />
+                    </div>
+                  </div>
+
+                  <div class="form-row-2">
+                    <div class="form-group">
+                      <label for="prof-facebook">Link Facebook cá nhân / Fanpage</label>
+                      <input type="text" id="prof-facebook" placeholder="VD: https://facebook.com/..." />
+                    </div>
+                    <div class="form-group">
+                      <label for="prof-email">Email liên hệ</label>
+                      <input type="text" id="prof-email" placeholder="VD: giasu@gmail.com" />
+                    </div>
+                  </div>
+
+                  <div class="form-row-2">
+                    <div class="form-group mb-0">
+                      <label for="prof-teaching-mode">Hình thức giảng dạy</label>
+                      <input type="text" id="prof-teaching-mode" placeholder="VD: Dạy trực tiếp tại nhà & Online 1-1" />
+                    </div>
+                    <div class="form-group mb-0">
+                      <label for="prof-location">Khu vực / Khung giờ</label>
+                      <input type="text" id="prof-location" placeholder="VD: Hà Nội / TP.HCM & Online toàn quốc" />
+                    </div>
+                  </div>
+                </div>
+
+                <div class="subcard">
+                  <h3 class="card-form-title">2. Thành tích, Kinh nghiệm &amp; Cam kết chất lượng</h3>
+
+                  <div class="form-group">
+                    <label for="prof-bio">Lời giới thiệu bản thân &amp; Tâm huyết giảng dạy</label>
+                    <textarea id="prof-bio" rows="3" placeholder="Chia sẻ ngắn gọn triết lý dạy học tạo sự tin tưởng với phụ huynh..."></textarea>
+                  </div>
+
+                  <label style="display:block;font-size:0.84rem;font-weight:700;margin-bottom:6px">4 Con số uy tín nổi bật (Số liệu | Mô tả ngắn)</label>
+                  <div class="form-row-2">
+                    <div class="form-group">
+                      <input type="text" id="prof-stat-1-val" placeholder="VD: 4+ năm" />
+                      <input type="text" id="prof-stat-1-lbl" placeholder="Kinh nghiệm kèm 1-1" style="margin-top:4px;font-size:0.8rem" />
+                    </div>
+                    <div class="form-group">
+                      <input type="text" id="prof-stat-2-val" placeholder="VD: 50+ học sinh" />
+                      <input type="text" id="prof-stat-2-lbl" placeholder="Đã đồng hành tiến bộ" style="margin-top:4px;font-size:0.8rem" />
+                    </div>
+                    <div class="form-group">
+                      <input type="text" id="prof-stat-3-val" placeholder="VD: 92% tăng điểm" />
+                      <input type="text" id="prof-stat-3-lbl" placeholder="Tăng 1.5–3đ sau 2–3 tháng" style="margin-top:4px;font-size:0.8rem" />
+                    </div>
+                    <div class="form-group">
+                      <input type="text" id="prof-stat-4-val" placeholder="VD: 8.5 – 9.5+" />
+                      <input type="text" id="prof-stat-4-lbl" placeholder="Điểm thi HK & chuyển cấp" style="margin-top:4px;font-size:0.8rem" />
+                    </div>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="prof-achievements">🏅 Thành tích Gia sư &amp; Kết quả Học sinh tiêu biểu (mỗi dòng 1 ý)</label>
+                    <textarea id="prof-achievements" rows="4" placeholder="Mỗi dòng là 1 thành tích nổi bật..."></textarea>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="prof-experiences">📚 Kinh nghiệm giảng dạy (mỗi dòng: Vị trí/Mảng dạy | Mô tả chi tiết)</label>
+                    <textarea id="prof-experiences" rows="4" placeholder="Gia sư 1-1 Toán & KHTN | Thiết kế lộ trình cá nhân hóa..."></textarea>
+                  </div>
+
+                  <div class="form-group mb-0">
+                    <label for="prof-commitments">🤝 Phương pháp &amp; Cam kết với Phụ huynh (mỗi dòng: Tiêu đề | Cam kết)</label>
+                    <textarea id="prof-commitments" rows="4" placeholder="Minh bạch sau từng buổi | Cập nhật lịch dạy & điểm số trực tuyến..."></textarea>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-actions mt-20">
+                <button type="submit" class="btn btn-primary btn-lg">
+                  💾 Lưu Hồ sơ Gia sư &amp; Cập nhật lên Web
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
         <!-- TAB 6: MẬT KHẨU RIÊNG, CÀI ĐẶT & SAO LƯU / CHIA SẺ -->
         <div id="tutor-panel-settings" class="tutor-panel hidden">
           <div class="admin-split-grid">
@@ -1059,10 +1226,10 @@
 
   <div id="toast-container" class="toast-container no-print"></div>
 
-  <script src="js/css-snapshot.js?v=1798649062"></script>
-  <script src="js/data.js?v=1798649062"></script>
-  <script src="js/evaluator.js?v=1798649062"></script>
-  <script src="js/charts.js?v=1798649062"></script>
-  <script src="js/app.js?v=1798649062"></script>
+  <script src="js/css-snapshot.js?v=1798649653"></script>
+  <script src="js/data.js?v=1798649653"></script>
+  <script src="js/evaluator.js?v=1798649653"></script>
+  <script src="js/charts.js?v=1798649653"></script>
+  <script src="js/app.js?v=1798649653"></script>
 </body>
 </html>

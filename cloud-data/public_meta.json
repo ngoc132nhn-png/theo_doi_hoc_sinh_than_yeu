@@ -20,5 +20,55 @@
                           "name":  "Lê Hoàng Nam"
                       }
                   ],
-    "updatedAt":  "2026-12-23T20:35:00+07:00"
+    "updatedAt":  "2026-12-23T20:35:00+07:00",
+    "tutorProfile":  {
+                         "showPublicProfile":  true,
+                         "avatarDataUrl":  "",
+                         "displayName":  "Thầy/Cô Gia sư Toán \u0026 KHTN",
+                         "headline":  "Gia sư chuyên kèm Toán • Vật Lý • Hóa Học • KHTN (Lớp 6 – Lớp 12)",
+                         "education":  "Tốt nghiệp / Chuyên ngành Sư phạm \u0026 Kỹ thuật Khoa học Tự nhiên",
+                         "subjectsText":  "Toán, Vật Lý, Hóa Học, KHTN — Lấy gốc căn bản, Bồi dưỡng Khá/Giỏi \u0026 Ôn thi chuyển cấp",
+                         "teachingMode":  "Dạy trực tiếp tại nhà \u0026 Online tương tác 1-1 qua bảng viết điện tử rõ nét",
+                         "locationText":  "Linh hoạt khung giờ tối \u0026 cuối tuần",
+                         "phone":  "0901 234 567",
+                         "zalo":  "0901234567",
+                         "facebookUrl":  "",
+                         "email":  "",
+                         "bio":  "Với tâm niệm mỗi học sinh đều có thể học tốt các môn Tự nhiên khi hiểu đúng bản chất thay vì học vẹt công thức, mình xây dựng hệ thống theo dõi học tập minh bạch này để Quý Phụ huynh luôn nắm rõ tiến độ từng buổi học, sự tiến bộ và những phần kiến thức con cần bù đắp qua từng tháng.",
+                         "stats":  [
+                                       {
+                                           "value":  "4+ năm",
+                                           "label":  "Kinh nghiệm kèm sát 1-1 \u0026 nhóm nhỏ"
+                                       },
+                                       {
+                                           "value":  "50+ học sinh",
+                                           "label":  "THCS \u0026 THPT đã đồng hành tiến bộ"
+                                       },
+                                       {
+                                           "value":  "92% tăng điểm",
+                                           "label":  "Tăng từ 1.5 – 3.0 điểm sau 2–3 tháng"
+                                       },
+                                       {
+                                           "value":  "8.5 – 9.5+",
+                                           "label":  "Mức điểm nhiều học sinh đạt khi thi HK \u0026 vào 10"
+                                       }
+                                   ],
+                         "achievements":  [
+                                              "Điểm thi khối Khoa học Tự nhiên (Toán – Lý – Hóa) đạt mức xuất sắc 9+ và nền tảng tư duy giải đề vững chắc.",
+                                              "Giúp nhiều học sinh mất gốc, sợ môn Toán/Hóa lấy lại tự tin và nắm chắc kiến thức nền tảng chỉ sau 8–10 buổi đầu.",
+                                              "Hơn 85% học sinh cuối cấp (Lớp 9 \u0026 Lớp 12) đỗ nguyện vọng 1 vào các trường THPT công lập và Đại học mục tiêu.",
+                                              "Theo sát chuẩn chương trình GDPT mới, rèn kỹ năng trình bày tự luận chặt chẽ để không mất điểm thành phần đáng tiếc."
+                                          ],
+                         "experiences":  [
+                                             "Gia sư 1 kèm 1 chuyên sâu Toán \u0026 KHTN (Lớp 6 – 12) | Thiết kế lộ trình cá nhân hóa theo đúng năng lực tiếp thu của từng học sinh, kiểm tra rà soát lỗ hổng định kỳ.",
+                                             "Chuyên luyện thi Học kỳ \u0026 Tuyển sinh vào Lớp 10 | Hệ thống hóa sơ đồ tư duy từng chuyên đề, luyện phản xạ phân tích đề và kỹ năng phân bổ thời gian phòng thi.",
+                                             "Đồng hành sát sao cùng Phụ huynh | Báo cáo minh bạch chuyên cần, thái độ, BTVN và kế hoạch khắc phục lỗi sai hàng tháng ngay trên hệ thống Web."
+                                         ],
+                         "commitments":  [
+                                             "Minh bạch 100% sau từng buổi | Phụ huynh tra cứu được ngay lịch học thực tế, nhận xét buổi dạy, điểm kiểm tra và học phí bằng Mã học sinh riêng.",
+                                             "Hiểu sâu bản chất – Không học vẹt | Giảng giải từ gốc rễ công thức và hiện tượng KHTN, rèn tính cẩn thận trong từng bước biến đổi tính toán.",
+                                             "Kiểm tra \u0026 Đánh giá mỗi tháng | Tự động đối chiếu sự tiến bộ giữa các tháng và khoanh vùng chính xác các dạng bài con còn yếu để bù đắp kịp thời.",
+                                             "Tận tâm \u0026 Trách nhiệm | Luôn chủ động dạy bù đầy đủ khi bận việc, hỗ trợ giải đáp bài tập khó cho học sinh ngoài giờ học qua Zalo."
+                                         ]
+                     }
 }

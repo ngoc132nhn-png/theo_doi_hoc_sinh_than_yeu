@@ -14,6 +14,45 @@
     branch: 'main'
   };
 
+  const DEFAULT_TUTOR_PROFILE = {
+    showPublicProfile: true,
+    avatarDataUrl: '',
+    displayName: 'Thầy/Cô Gia sư Toán & KHTN',
+    headline: 'Gia sư chuyên kèm Toán • Vật Lý • Hóa Học • KHTN (Lớp 6 – Lớp 12)',
+    education: 'Tốt nghiệp / Chuyên ngành Sư phạm & Kỹ thuật Khoa học Tự nhiên',
+    subjectsText: 'Toán, Vật Lý, Hóa Học, KHTN — Lấy gốc căn bản, Bồi dưỡng Khá/Giỏi & Ôn thi chuyển cấp',
+    teachingMode: 'Dạy trực tiếp tại nhà & Online tương tác 1-1 qua bảng viết điện tử rõ nét',
+    locationText: 'Linh hoạt khung giờ tối & cuối tuần',
+    phone: '0901 234 567',
+    zalo: '0901234567',
+    facebookUrl: '',
+    email: '',
+    bio: 'Với tâm niệm mỗi học sinh đều có thể học tốt các môn Tự nhiên khi hiểu đúng bản chất thay vì học vẹt công thức, mình xây dựng hệ thống theo dõi học tập minh bạch này để Quý Phụ huynh luôn nắm rõ tiến độ từng buổi học, sự tiến bộ và những phần kiến thức con cần bù đắp qua từng tháng.',
+    stats: [
+      { value: '4+ năm', label: 'Kinh nghiệm kèm sát 1-1 & nhóm nhỏ' },
+      { value: '50+ học sinh', label: 'THCS & THPT đã đồng hành tiến bộ' },
+      { value: '92% tăng điểm', label: 'Tăng từ 1.5 – 3.0 điểm sau 2–3 tháng' },
+      { value: '8.5 – 9.5+', label: 'Mức điểm nhiều học sinh đạt khi thi HK & vào 10' }
+    ],
+    achievements: [
+      'Điểm thi khối Khoa học Tự nhiên (Toán – Lý – Hóa) đạt mức xuất sắc 9+ và nền tảng tư duy giải đề vững chắc.',
+      'Giúp nhiều học sinh mất gốc, sợ môn Toán/Hóa lấy lại tự tin và nắm chắc kiến thức nền tảng chỉ sau 8–10 buổi đầu.',
+      'Hơn 85% học sinh cuối cấp (Lớp 9 & Lớp 12) đỗ nguyện vọng 1 vào các trường THPT công lập và Đại học mục tiêu.',
+      'Theo sát chuẩn chương trình GDPT mới, rèn kỹ năng trình bày tự luận chặt chẽ để không mất điểm thành phần đáng tiếc.'
+    ],
+    experiences: [
+      'Gia sư 1 kèm 1 chuyên sâu Toán & KHTN (Lớp 6 – 12) | Thiết kế lộ trình cá nhân hóa theo đúng năng lực tiếp thu của từng học sinh, kiểm tra rà soát lỗ hổng định kỳ.',
+      'Chuyên luyện thi Học kỳ & Tuyển sinh vào Lớp 10 | Hệ thống hóa sơ đồ tư duy từng chuyên đề, luyện phản xạ phân tích đề và kỹ năng phân bổ thời gian phòng thi.',
+      'Đồng hành sát sao cùng Phụ huynh | Báo cáo minh bạch chuyên cần, thái độ, BTVN và kế hoạch khắc phục lỗi sai hàng tháng ngay trên hệ thống Web.'
+    ],
+    commitments: [
+      'Minh bạch 100% sau từng buổi | Phụ huynh tra cứu được ngay lịch học thực tế, nhận xét buổi dạy, điểm kiểm tra và học phí bằng Mã học sinh riêng.',
+      'Hiểu sâu bản chất – Không học vẹt | Giảng giải từ gốc rễ công thức và hiện tượng KHTN, rèn tính cẩn thận trong từng bước biến đổi tính toán.',
+      'Kiểm tra & Đánh giá mỗi tháng | Tự động đối chiếu sự tiến bộ giữa các tháng và khoanh vùng chính xác các dạng bài con còn yếu để bù đắp kịp thời.',
+      'Tận tâm & Trách nhiệm | Luôn chủ động dạy bù đầy đủ khi bận việc, hỗ trợ giải đáp bài tập khó cho học sinh ngoài giờ học qua Zalo.'
+    ]
+  };
+
   const VIETQR_BANKS = [
     { code: 'MB', name: 'MB Bank (Quân Đội)' },
     { code: 'VCB', name: 'Vietcombank' },
@@ -160,6 +199,7 @@
           qrMode: 'auto',
           customQrDataUrl: ''
         },
+        tutorProfile: JSON.parse(JSON.stringify(DEFAULT_TUTOR_PROFILE)),
         updatedAt: '2026-12-23T20:35:00+07:00'
       },
       students: [
@@ -520,6 +560,20 @@
     const defaults = createDefaultData();
     parsed.meta = Object.assign({}, defaults.meta, parsed.meta || {});
     parsed.meta.bankInfo = Object.assign({}, defaults.meta.bankInfo, (parsed.meta && parsed.meta.bankInfo) || {});
+    const defaultProf = JSON.parse(JSON.stringify(DEFAULT_TUTOR_PROFILE));
+    const mergedProf = Object.assign({}, defaultProf, (parsed.meta && parsed.meta.tutorProfile) || {});
+    ['stats', 'achievements', 'experiences', 'commitments'].forEach(function (arrKey) {
+      if (!Array.isArray(mergedProf[arrKey]) || mergedProf[arrKey].length === 0) {
+        mergedProf[arrKey] = defaultProf[arrKey];
+      }
+    });
+    if (parsed.meta.tutorName && (!mergedProf.displayName || mergedProf.displayName === DEFAULT_TUTOR_PROFILE.displayName)) {
+      mergedProf.displayName = parsed.meta.tutorName;
+    }
+    if (parsed.meta.tutorPhone && !mergedProf.phone) {
+      mergedProf.phone = parsed.meta.tutorPhone;
+    }
+    parsed.meta.tutorProfile = mergedProf;
     parsed.sessions = parsed.sessions || [];
     parsed.tests = parsed.tests || [];
     parsed.monthlyReviews = parsed.monthlyReviews || {};
@@ -875,6 +929,7 @@
             return { code: s.code, name: s.name, subject: s.subject };
           })
         : [],
+      tutorProfile: meta.tutorProfile || DEFAULT_TUTOR_PROFILE,
       updatedAt: meta.updatedAt || new Date().toISOString()
     };
   }
@@ -887,6 +942,7 @@
         tutorName: meta.tutorName || '',
         tutorPhone: meta.tutorPhone || '',
         bankInfo: meta.bankInfo || {},
+        tutorProfile: meta.tutorProfile || DEFAULT_TUTOR_PROFILE,
         updatedAt: meta.updatedAt || new Date().toISOString()
       },
       student: student,
@@ -1123,6 +1179,7 @@
     STEM_GAP_PRESETS,
     VIETQR_BANKS,
     DEFAULT_GH_REPO,
+    DEFAULT_TUTOR_PROFILE,
     sha256,
     createDefaultData,
     loadStore,
